@@ -16,7 +16,13 @@ const gameDb = vi.hoisted(() => ({
 vi.mock("#app/utils/db.ts", () => ({
 	db: {
 		game: gameDb,
+		$transaction: (fn: (tx: unknown) => Promise<unknown>) =>
+			fn({
+				game: gameDb,
+				$queryRaw: () => Promise.resolve([]),
+			}),
 	},
+	redis: { disconnect: () => undefined },
 }))
 
 function buildGame(overrides: Partial<FullGame> = {}): FullGame {
@@ -24,6 +30,7 @@ function buildGame(overrides: Partial<FullGame> = {}): FullGame {
 		id: "game-1",
 		createdAt: new Date("2026-05-08T00:00:00.000Z"),
 		updatedAt: new Date("2026-05-08T00:00:00.000Z"),
+		day: new Date("2026-05-08T00:00:00.000Z"),
 		guesses: [],
 		status: GameStatus.IN_PROGRESS,
 		word: "apple",
@@ -34,7 +41,7 @@ function buildGame(overrides: Partial<FullGame> = {}): FullGame {
 describe("createGuess", () => {
 	beforeEach(() => {
 		vi.clearAllMocks()
-		gameDb.findFirst.mockResolvedValue(buildGame())
+		gameDb.findUnique.mockResolvedValue(buildGame())
 	})
 
 	it("returns GuessLengthError for non-5-letter guesses", async () => {
@@ -84,7 +91,7 @@ describe("createGuess", () => {
 	})
 
 	it("returns GameAlreadyCompleteError when the game is complete", async () => {
-		gameDb.findFirst.mockResolvedValue(buildGame({ status: GameStatus.COMPLETE }))
+		gameDb.findUnique.mockResolvedValue(buildGame({ status: GameStatus.COMPLETE }))
 
 		let result = await createGuess("user-1", "apple")
 
@@ -95,7 +102,7 @@ describe("createGuess", () => {
 	})
 
 	it("returns ok and marks game won when guess matches word", async () => {
-		gameDb.findFirst.mockResolvedValue(buildGame({ word: "apple", guesses: [] }))
+		gameDb.findUnique.mockResolvedValue(buildGame({ word: "apple", guesses: [] }))
 		gameDb.update.mockResolvedValue(undefined)
 
 		let result = await createGuess("user-1", "apple")
@@ -109,7 +116,7 @@ describe("createGuess", () => {
 	})
 
 	it("returns ok and marks game in progress for non-final miss", async () => {
-		gameDb.findFirst.mockResolvedValue(buildGame({ word: "apple", guesses: [{ guess: "baker" }] }))
+		gameDb.findUnique.mockResolvedValue(buildGame({ word: "apple", guesses: [{ guess: "baker" }] }))
 		gameDb.update.mockResolvedValue(undefined)
 
 		let result = await createGuess("user-1", "candy")
@@ -123,7 +130,7 @@ describe("createGuess", () => {
 	})
 
 	it("returns ok and marks game complete on final non-winning guess", async () => {
-		gameDb.findFirst.mockResolvedValue(
+		gameDb.findUnique.mockResolvedValue(
 			buildGame({
 				word: "apple",
 				guesses: [

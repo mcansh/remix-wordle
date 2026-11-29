@@ -1,7 +1,7 @@
 import { afterAll, expect, it } from "vite-plus/test"
 
 import { GameStatus } from "#app/generated/prisma/client.ts"
-import { createGuess, getTodaysGame } from "#app/models/game.ts"
+import { createGuess, gameDay, getTodaysGame } from "#app/models/game.ts"
 import { db, redis } from "#app/utils/db.ts"
 
 const WORDS = ["baker", "candy", "delta", "eagle", "fable", "grape", "happy", "honey"]
@@ -31,6 +31,7 @@ it("concurrent guesses cannot exceed six or replace a win with in progress", asy
 			userId: user.id,
 			word: "apple",
 			status: GameStatus.EMPTY,
+			day: gameDay(new Date()),
 		},
 	})
 
@@ -52,10 +53,7 @@ it("concurrent guesses cannot exceed six or replace a win with in progress", asy
 	})
 
 	void won
-	let raced = await Promise.all([
-		createGuess(user.id, "apple"),
-		createGuess(user.id, "baker"),
-	])
+	let raced = await Promise.all([createGuess(user.id, "apple"), createGuess(user.id, "baker")])
 	let finished = await db.game.findUniqueOrThrow({
 		where: { id: stored.id },
 		include: { guesses: true },

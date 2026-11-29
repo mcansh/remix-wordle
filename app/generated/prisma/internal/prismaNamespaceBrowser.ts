@@ -88,6 +88,7 @@ export const GameScalarFieldEnum = {
   id: 'id',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
+  day: 'day',
   userId: 'userId',
   word: 'word',
   status: 'status'

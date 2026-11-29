@@ -13,6 +13,7 @@ export const HISTORICAL_GAME_SELECT = {
 	id: true,
 	createdAt: true,
 	updatedAt: true,
+	day: true,
 	_count: { select: { guesses: true } },
 	status: true,
 	word: true,

@@ -99,6 +99,7 @@ vi.mock("#app/models/game.ts", async (importActual) => {
 				word: "apple",
 				status: "IN_PROGRESS",
 				createdAt: new Date(),
+				day: new Date(),
 				updatedAt: new Date(),
 				guesses: [],
 			} satisfies FullGame
