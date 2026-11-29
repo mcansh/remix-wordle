@@ -1,5 +1,7 @@
 import { mock } from "remix/test"
 
+import { Prisma } from "#app/generated/prisma/client.ts"
+
 type UserRecord = {
 	id: string
 	email: string
@@ -13,6 +15,7 @@ type GameRecord = {
 	id: string
 	createdAt: Date
 	updatedAt: Date
+	day: Date
 	userId: string
 	word: string
 	status: string
@@ -43,15 +46,33 @@ let games: Array<GameRecord> = []
 let redisStore = new Map<string, string>()
 let redisTtls = new Map<string, number>()
 
+function sameDay(left: unknown, right: unknown) {
+	return left instanceof Date && right instanceof Date && left.getTime() === right.getTime()
+}
+
 function matchesWhere(record: Record<string, unknown>, where: Record<string, unknown> | undefined) {
 	if (!where) return true
 	return Object.entries(where).every(([key, expected]) => {
+		if (key === "userId_day" && expected && typeof expected === "object") {
+			let unique = expected as { userId?: string; day?: Date }
+			return record.userId === unique.userId && sameDay(record.day, unique.day)
+		}
 		let actual = record[key]
 		if (expected && typeof expected === "object") {
-			let range = expected as { gte?: Date; lte?: Date }
-			if (range.gte instanceof Date && actual instanceof Date && actual < range.gte) return false
-			if (range.lte instanceof Date && actual instanceof Date && actual > range.lte) return false
-			if (range.gte instanceof Date || range.lte instanceof Date) return true
+			let range = expected as { gte?: Date; lte?: Date; lt?: Date; gt?: Date }
+			if (!(actual instanceof Date)) return false
+			if (range.gte instanceof Date && actual < range.gte) return false
+			if (range.lte instanceof Date && actual > range.lte) return false
+			if (range.lt instanceof Date && actual >= range.lt) return false
+			if (range.gt instanceof Date && actual <= range.gt) return false
+			if (
+				range.gte instanceof Date ||
+				range.lte instanceof Date ||
+				range.lt instanceof Date ||
+				range.gt instanceof Date
+			) {
+				return true
+			}
 		}
 		return actual === expected
 	})
@@ -133,14 +154,29 @@ export const gameDb = {
 				word: string
 				status: string
 				createdAt?: Date
+				day?: Date
 				guesses?: Array<{ guess: string }>
 			}
 		}) => {
 			let createdAt = args.data.createdAt ?? new Date()
+			let day =
+				args.data.day instanceof Date
+					? args.data.day
+					: new Date(
+							Date.UTC(createdAt.getUTCFullYear(), createdAt.getUTCMonth(), createdAt.getUTCDate()),
+						)
+			let duplicate = games.some((row) => row.userId === args.data.userId && sameDay(row.day, day))
+			if (duplicate) {
+				throw new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+					code: "P2002",
+					clientVersion: "test",
+				})
+			}
 			let game: GameRecord = {
 				id: `game-${games.length + 1}`,
 				createdAt,
 				updatedAt: createdAt,
+				day,
 				userId: args.data.userId,
 				word: args.data.word,
 				status: args.data.status,
@@ -156,12 +192,29 @@ export const gameDb = {
 
 		let { guesses, ...scalars } = args.data
 		Object.assign(game, scalars)
+		if (guesses && typeof guesses === "object" && "deleteMany" in guesses) {
+			game.guesses = []
+		}
 		let created = nestedCreates(guesses)
 		for (let row of created) {
 			if (typeof row.guess === "string") {
 				game.guesses.push({ guess: row.guess })
 			}
 		}
+		return game
+	}),
+	count: createMock(
+		async (args: { where?: Record<string, unknown> } = {}) =>
+			games.filter((row) => matchesWhere(row, args.where)).length,
+	),
+	findFirstOrThrow: createMock(async (args: { where?: Record<string, unknown> } = {}) => {
+		let game = games.find((row) => matchesWhere(row, args.where))
+		if (!game) throw new Error("No Game found")
+		return game
+	}),
+	findUniqueOrThrow: createMock(async (args: { where?: Record<string, unknown> } = {}) => {
+		let game = games.find((row) => matchesWhere(row, args.where))
+		if (!game) throw new Error("No Game found")
 		return game
 	}),
 }
@@ -219,6 +272,9 @@ export const redis = {
 	}),
 	expire: createMock(async () => 1),
 	ttl: createMock(async (key: string) => redisTtls.get(key) ?? -1),
+	disconnect() {
+		return undefined
+	},
 }
 
 export function getRedisKeys() {
@@ -233,11 +289,28 @@ export function getRedisTtl(key: string) {
 	return redisTtls.get(key) ?? -1
 }
 
+let transactionTail = Promise.resolve()
+
 export const db = {
 	user: userDb,
 	game: gameDb,
 	guess: {
 		create: createMock(async () => ({})),
+	},
+	$queryRaw: createMock(async () => []),
+	$disconnect: async () => undefined,
+	$transaction: async <T>(fn: (tx: unknown) => Promise<T>) => {
+		let previous = transactionTail
+		let release = () => {}
+		transactionTail = new Promise<void>((resolve) => {
+			release = resolve
+		})
+		await previous
+		try {
+			return await fn(db)
+		} finally {
+			release()
+		}
 	},
 }
 
@@ -252,6 +325,10 @@ const mocks = [
 	gameDb.findMany,
 	gameDb.create,
 	gameDb.update,
+	gameDb.count,
+	gameDb.findFirstOrThrow,
+	gameDb.findUniqueOrThrow,
+	db.$queryRaw,
 	redis.get,
 	redis.set,
 	redis.del,
