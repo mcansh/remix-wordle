@@ -50,6 +50,7 @@ vi.mock("#app/models/game.ts", async (importActual) => {
 				status: "IN_PROGRESS",
 				createdAt: new Date(),
 				updatedAt: new Date(),
+				day: new Date(),
 				guesses: [],
 			} satisfies FullGame
 		}),
@@ -60,6 +61,7 @@ vi.mock("#app/models/game.ts", async (importActual) => {
 				status: "IN_PROGRESS",
 				createdAt: new Date(),
 				updatedAt: new Date(),
+				day: new Date(),
 				guesses: [],
 			} satisfies FullGame
 		}),

@@ -29,11 +29,14 @@ model Game {
   id        String     @id @default(cuid())
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
+  day       DateTime   @db.Date
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId    String
   guesses   Guess[]
   word      String
   status    GameStatus
+
+  @@unique([userId, day])
 }
 
 model Guess {

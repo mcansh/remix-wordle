@@ -37,7 +37,23 @@ jobs:
     name: 🧪 Test
     if: github.repository == 'mcansh/remix-wordle'
 
-    runs-on: ubuntu-slim
+    # Service containers need Docker. ubuntu-slim does not provide it, and the
+    # concurrency test talks to Postgres rather than the mocked client.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: remix_wordle_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d remix_wordle_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: ⬇️ Checkout repo
         uses: actions/checkout@v5
@@ -47,6 +63,9 @@ jobs:
         with:
           cache: true
           node-version-file: ".node-version"
+
+      - name: 🗃️ Apply migrations
+        run: ./node_modules/.bin/prisma migrate deploy
 
       - name: 🧪 Run Tests
         run: vp test
