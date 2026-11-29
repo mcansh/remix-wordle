@@ -14,6 +14,7 @@ function buildGame(overrides: Partial<FullGame> = {}) {
 		id: "game-1",
 		createdAt: new Date("2026-05-08T00:00:00.000Z"),
 		updatedAt: new Date("2026-05-08T00:00:00.000Z"),
+		day: new Date("2026-05-08T00:00:00.000Z"),
 		userId: "user-1",
 		guesses: [],
 		status: GameStatus.IN_PROGRESS,
@@ -25,7 +26,7 @@ function buildGame(overrides: Partial<FullGame> = {}) {
 describe("createGuess", () => {
 	beforeEach(() => {
 		resetDbMocks()
-		gameDb.findFirst.mock.mockImplementation(async () => buildGame())
+		gameDb.findUnique.mock.mockImplementation(async () => buildGame())
 	})
 
 	it("returns GuessLengthError for non-5-letter guesses", async () => {
@@ -79,7 +80,9 @@ describe("createGuess", () => {
 	})
 
 	it("returns GameAlreadyCompleteError when the game is complete", async () => {
-		gameDb.findFirst.mock.mockImplementation(async () => buildGame({ status: GameStatus.COMPLETE }))
+		gameDb.findUnique.mock.mockImplementation(async () =>
+			buildGame({ status: GameStatus.COMPLETE }),
+		)
 
 		let result = await createGuess("user-1", "apple")
 
@@ -90,7 +93,7 @@ describe("createGuess", () => {
 	})
 
 	it("returns ok and marks game won when guess matches word", async () => {
-		gameDb.findFirst.mock.mockImplementation(async () => buildGame({ word: "apple", guesses: [] }))
+		gameDb.findUnique.mock.mockImplementation(async () => buildGame({ word: "apple", guesses: [] }))
 		gameDb.update.mock.mockImplementation(async () => undefined)
 
 		let result = await createGuess("user-1", "apple")
@@ -100,7 +103,7 @@ describe("createGuess", () => {
 	})
 
 	it("returns ok and marks game in progress for non-final miss", async () => {
-		gameDb.findFirst.mock.mockImplementation(async () =>
+		gameDb.findUnique.mock.mockImplementation(async () =>
 			buildGame({ word: "apple", guesses: [{ guess: "baker" }] }),
 		)
 		gameDb.update.mock.mockImplementation(async () => undefined)
@@ -112,7 +115,7 @@ describe("createGuess", () => {
 	})
 
 	it("returns ok and marks game complete on final non-winning guess", async () => {
-		gameDb.findFirst.mock.mockImplementation(async () =>
+		gameDb.findUnique.mock.mockImplementation(async () =>
 			buildGame({
 				word: "apple",
 				guesses: [

@@ -1,8 +1,10 @@
-import { afterAll, expect, it } from "vite-plus/test"
+import { expect } from "remix/assert"
+import { afterAll, it } from "remix/test"
 
 import { GameStatus } from "#app/generated/prisma/client.ts"
-import { createGuess, getTodaysGame } from "#app/models/game.ts"
+import { createGuess, gameDay, getTodaysGame } from "#app/models/game.ts"
 import { db, redis } from "#app/utils/db.ts"
+import { resetDbMocks } from "#test/mocks/db.ts"
 
 const WORDS = ["baker", "candy", "delta", "eagle", "fable", "grape", "happy", "honey"]
 
@@ -24,6 +26,7 @@ async function createUser() {
 }
 
 it("concurrent guesses cannot exceed six or replace a win with in progress", async () => {
+	resetDbMocks()
 	let user = await createUser()
 
 	await db.game.create({
@@ -31,6 +34,7 @@ it("concurrent guesses cannot exceed six or replace a win with in progress", asy
 			userId: user.id,
 			word: "apple",
 			status: GameStatus.EMPTY,
+			day: gameDay(new Date()),
 		},
 	})
 
@@ -52,10 +56,7 @@ it("concurrent guesses cannot exceed six or replace a win with in progress", asy
 	})
 
 	void won
-	let raced = await Promise.all([
-		createGuess(user.id, "apple"),
-		createGuess(user.id, "baker"),
-	])
+	let raced = await Promise.all([createGuess(user.id, "apple"), createGuess(user.id, "baker")])
 	let finished = await db.game.findUniqueOrThrow({
 		where: { id: stored.id },
 		include: { guesses: true },
@@ -77,6 +78,7 @@ it("concurrent guesses cannot exceed six or replace a win with in progress", asy
 })
 
 it("concurrent callers share one game for the user and day", async () => {
+	resetDbMocks()
 	let user = await createUser()
 	let games = await Promise.all([getTodaysGame(user.id), getTodaysGame(user.id)])
 	let count = await db.game.count({ where: { userId: user.id } })
