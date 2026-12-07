@@ -14,10 +14,11 @@ export function Page(
 		showWord?: string
 		board: GameBoard
 		error?: string
+		draft?: Array<string>
 	}>,
 ) {
 	return () => {
-		let { showModal, showWord, board, error } = handle.props
+		let { showModal, showWord, board, error, draft } = handle.props
 		return (
 			<Document url={handle.props.url} head={<title>Remix Wordle</title>}>
 				{showModal ? (
@@ -44,7 +45,12 @@ export function Page(
 							{board.guesses.map((guess, guessIndex) => {
 								if (board.currentGuess === guessIndex) {
 									return (
-										<GuessForm currentGuess={board.currentGuess} error={error} cheat={!!showWord} />
+										<GuessForm
+											currentGuess={board.currentGuess}
+											error={error}
+											cheat={!!showWord}
+											letters={draft}
+										/>
 									)
 								}
 

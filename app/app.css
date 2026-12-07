@@ -1,1 +1,34 @@
 @import "tailwindcss";
+
+@keyframes guess-row-shake {
+	10%,
+	90% {
+		transform: translateX(-2px);
+	}
+
+	20%,
+	80% {
+		transform: translateX(4px);
+	}
+
+	30%,
+	50%,
+	70% {
+		transform: translateX(-8px);
+	}
+
+	40%,
+	60% {
+		transform: translateX(8px);
+	}
+}
+
+.guess-row-shake {
+	animation: guess-row-shake 0.45s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.guess-row-shake {
+		animation: none;
+	}
+}

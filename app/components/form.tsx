@@ -1,5 +1,6 @@
 "use client"
 
+import clsx from "clsx"
 import type { Handle } from "remix/component"
 import { on } from "remix/component"
 
@@ -12,17 +13,18 @@ type GuessFormProps = {
 	currentGuess: number
 	error?: string
 	cheat?: boolean
+	letters?: Array<string>
 }
 
 export function GuessForm(handle: Handle<GuessFormProps>) {
 	return () => {
-		let { currentGuess, cheat, error } = handle.props
+		let { currentGuess, cheat, error, letters } = handle.props
 		return (
 			<form
 				method="POST"
 				action={routes.home.action.href()}
 				key={`current-guess-${currentGuess}`}
-				class="grid grid-cols-5 gap-4"
+				class={clsx("grid grid-cols-5 gap-4", error ? "guess-row-shake" : undefined)}
 				id="current-guess"
 				autoComplete="off"
 				mix={[
@@ -56,7 +58,12 @@ export function GuessForm(handle: Handle<GuessFormProps>) {
 			>
 				{cheat ? <input type="hidden" name="cheat" value="true" /> : null}
 				{LETTER_INPUTS.map((index) => (
-					<LetterInput key={`input-number-${index}`} index={index} errorMessage={error} />
+					<LetterInput
+						key={`input-number-${index}`}
+						index={index}
+						errorMessage={error}
+						value={letters?.[index]}
+					/>
 				))}
 			</form>
 		)
