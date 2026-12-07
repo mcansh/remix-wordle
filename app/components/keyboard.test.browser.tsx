@@ -2,8 +2,8 @@ import { expect } from "remix/assert"
 import { render } from "remix/component/test"
 import { describe, it } from "remix/test"
 
-import { GuessForm } from "./form.tsx"
 import { Keyboard } from "./keyboard.tsx"
+import { WordleBoard } from "./wordle-board.tsx"
 
 const KEYBOARD_ROWS = [
 	["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
@@ -15,15 +15,25 @@ const EMPTY_BOARD = KEYBOARD_ROWS.map((row) =>
 	row.map((letter) => ({ letter, state: "Blank" as const })),
 )
 
-describe("Keyboard", () => {
+const EMPTY_GUESSES = Array.from({ length: 6 }, (_, row) => ({
+	letters: Array.from({ length: 5 }, (_, col) => ({
+		id: `blank-${row}-${col}`,
+		letter: "",
+		state: "Blank" as const,
+	})),
+}))
+
+describe("WordleBoard virtual keyboard", () => {
 	it("fills letters, deletes with Backspace, and submits with Enter", async (t) => {
 		let submitted = false
 
 		let { container, act, cleanup } = render(
-			<div>
-				<GuessForm currentGuess={0} />
-				<Keyboard board={EMPTY_BOARD} formId="current-guess" />
-			</div>,
+			<WordleBoard
+				currentGuess={0}
+				guesses={EMPTY_GUESSES}
+				keyboard={EMPTY_BOARD}
+				interactive={true}
+			/>,
 		)
 		t.after(cleanup)
 
@@ -54,16 +64,18 @@ describe("Keyboard", () => {
 			return match
 		}
 
-		await act(() => {
-			for (let ch of "climbx") {
+		for (let ch of "climbx") {
+			await act(() => {
 				keyButton(ch).click()
-			}
-		})
+			})
+		}
 
 		expect(inputs.map((input) => input.value).join("")).toBe("climb")
 
 		await act(() => {
 			keyButton("Backspace").click()
+		})
+		await act(() => {
 			keyButton("Backspace").click()
 		})
 
@@ -71,6 +83,8 @@ describe("Keyboard", () => {
 
 		await act(() => {
 			keyButton("m").click()
+		})
+		await act(() => {
 			keyButton("b").click()
 		})
 
@@ -83,7 +97,7 @@ describe("Keyboard", () => {
 		expect(submitted).toBe(true)
 	})
 
-	it("renders read-only tiles without buttons when formId is omitted", async (t) => {
+	it("renders read-only tiles without buttons when callbacks are omitted", async (t) => {
 		let { container, cleanup } = render(<Keyboard board={EMPTY_BOARD} />)
 		t.after(cleanup)
 

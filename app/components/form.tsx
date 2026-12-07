@@ -1,7 +1,5 @@
-"use client"
-
+import { ref } from "remix/component"
 import type { Handle } from "remix/component"
-import { on } from "remix/component"
 
 import { LETTER_INPUTS } from "#app/constants.ts"
 import { routes } from "#app/routes.ts"
@@ -12,11 +10,27 @@ type GuessFormProps = {
 	currentGuess: number
 	error?: string
 	cheat?: boolean
+	letters?: Array<string>
+	formRef?: (node: HTMLFormElement | undefined) => void
+	inputRef?: (index: number, node: HTMLInputElement | undefined) => void
+	onLetterInput?: (index: number, value: string) => void
+	onBackspace?: (index: number) => void
+	onFocusLetter?: (index: number) => void
 }
 
 export function GuessForm(handle: Handle<GuessFormProps>) {
 	return () => {
-		let { currentGuess, cheat, error } = handle.props
+		let {
+			currentGuess,
+			cheat,
+			error,
+			letters,
+			formRef,
+			inputRef,
+			onLetterInput,
+			onBackspace,
+			onFocusLetter,
+		} = handle.props
 		return (
 			<form
 				method="POST"
@@ -25,38 +39,31 @@ export function GuessForm(handle: Handle<GuessFormProps>) {
 				class="grid grid-cols-5 gap-4"
 				id="current-guess"
 				autoComplete="off"
-				mix={[
-					on("keydown", (event) => {
-						if (event.key === "Backspace") {
-							let focusedInput = event.currentTarget.querySelector("input:focus")
-							if (focusedInput instanceof HTMLInputElement) {
-								focusedInput.value = ""
-							}
-							event.preventDefault()
-							if (focusedInput?.previousElementSibling) {
-								let previousInput = focusedInput.previousElementSibling
-								if (previousInput instanceof HTMLInputElement) {
-									previousInput.select()
-								}
-							}
-						}
-					}),
-					on("input", (event) => {
-						let target = event.target
-						if (!(target instanceof HTMLInputElement)) return
-						if (target.value === "") return
-						if (target.nextElementSibling) {
-							let nextInput = target.nextElementSibling
-							if (nextInput instanceof HTMLInputElement) {
-								nextInput.select()
-							}
-						}
-					}),
-				]}
+				mix={
+					formRef
+						? [
+								ref<HTMLFormElement>((node, signal) => {
+									formRef(node)
+									signal.addEventListener("abort", () => {
+										formRef(undefined)
+									})
+								}),
+							]
+						: undefined
+				}
 			>
 				{cheat ? <input type="hidden" name="cheat" value="true" /> : null}
 				{LETTER_INPUTS.map((index) => (
-					<LetterInput key={`input-number-${index}`} index={index} errorMessage={error} />
+					<LetterInput
+						key={`input-number-${index}`}
+						index={index}
+						errorMessage={error}
+						value={letters?.[index]}
+						inputRef={inputRef ? (node) => inputRef(index, node) : undefined}
+						onInput={onLetterInput ? (value) => onLetterInput(index, value) : undefined}
+						onBackspace={onBackspace ? () => onBackspace(index) : undefined}
+						onFocus={onFocusLetter ? () => onFocusLetter(index) : undefined}
+					/>
 				))}
 			</form>
 		)

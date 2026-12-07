@@ -1,0 +1,161 @@
+import { clientEntry } from "remix/component"
+import type { Handle } from "remix/component"
+
+import { GuessForm } from "#app/components/form.tsx"
+import { Keyboard } from "#app/components/keyboard.tsx"
+import { LETTER_INPUTS } from "#app/constants.ts"
+import type { GameBoard } from "#app/models/game.ts"
+
+type WordleBoardProps = {
+	currentGuess: number
+	guesses: GameBoard["guesses"]
+	keyboard: GameBoard["keyboardWithStatus"]
+	error?: string
+	cheat?: boolean
+	interactive: boolean
+}
+
+function emptyLetters() {
+	return Array.from({ length: LETTER_INPUTS.length }, () => "")
+}
+
+export const WordleBoard = clientEntry(
+	import.meta.url,
+	function WordleBoard(handle: Handle<WordleBoardProps>) {
+		let letters = emptyLetters()
+		let activeIndex = 0
+		let lastGuessIndex = handle.props.currentGuess
+		let lastError = handle.props.error
+		let formNode: HTMLFormElement | undefined
+		let inputNodes: Array<HTMLInputElement | undefined> = []
+
+		function focusIndex(index: number, select = false) {
+			handle.queueTask(() => {
+				let node = inputNodes[index]
+				if (!node) return
+				node.focus()
+				if (select) node.select()
+			})
+		}
+
+		function handleLetterInput(index: number, raw: string) {
+			let next = raw.slice(-1)
+			letters[index] = next
+			if (next !== "" && index < LETTER_INPUTS.length - 1) {
+				activeIndex = index + 1
+				handle.update()
+				focusIndex(activeIndex, true)
+			} else {
+				activeIndex = index
+				handle.update()
+			}
+		}
+
+		function handleVirtualLetter(letter: string) {
+			let targetIndex =
+				letters[activeIndex] === "" ? activeIndex : letters.findIndex((value) => value === "")
+			if (targetIndex === -1) return
+
+			letters[targetIndex] = letter
+			activeIndex = Math.min(targetIndex + 1, LETTER_INPUTS.length - 1)
+			handle.update()
+			focusIndex(activeIndex)
+		}
+
+		function handleBackspace(index = activeIndex) {
+			if (letters[index] !== "") {
+				letters[index] = ""
+				activeIndex = index
+			} else if (index > 0) {
+				letters[index - 1] = ""
+				activeIndex = index - 1
+			} else {
+				return
+			}
+			handle.update()
+			focusIndex(activeIndex)
+		}
+
+		function handleSubmit() {
+			formNode?.requestSubmit()
+		}
+
+		return () => {
+			let { currentGuess, guesses, keyboard, error, cheat, interactive } = handle.props
+
+			if (currentGuess !== lastGuessIndex || (error && error !== lastError)) {
+				lastGuessIndex = currentGuess
+				lastError = error
+				letters = emptyLetters()
+				activeIndex = 0
+			} else {
+				lastError = error
+			}
+
+			return (
+				<>
+					<div class="mx-auto max-w-sm space-y-4">
+						{guesses.map((guess, guessIndex) => {
+							if (currentGuess === guessIndex) {
+								return (
+									<GuessForm
+										currentGuess={currentGuess}
+										error={error}
+										cheat={cheat}
+										letters={letters}
+										formRef={(node) => {
+											formNode = node
+										}}
+										inputRef={(index, node) => {
+											inputNodes[index] = node
+										}}
+										onLetterInput={handleLetterInput}
+										onBackspace={handleBackspace}
+										onFocusLetter={(index) => {
+											activeIndex = index
+										}}
+									/>
+								)
+							}
+
+							return (
+								<div key={`guess-number-${guessIndex}`} class="grid grid-cols-5 gap-4">
+									{guess.letters.map((letter) => (
+										<input
+											key={`guess-${guessIndex}-letter-${letter.id}`}
+											readOnly
+											data-state={letter.state}
+											class="inline-block aspect-square w-full border-4 text-center text-xl text-white uppercase data-[state=Blank]:border-gray-400 data-[state=Match]:border-green-500 data-[state=Match]:bg-green-500 data-[state=Miss]:border-red-500 data-[state=Miss]:bg-red-500 data-[state=Present]:border-yellow-500 data-[state=Present]:bg-yellow-500"
+											value={letter.letter}
+											type="text"
+											pattern="[a-zA-Z]{1}"
+											maxLength={1}
+											tabIndex={-1}
+											name="letter"
+											aria-label={`letter ${guessIndex + 1}`}
+										/>
+									))}
+								</div>
+							)
+						})}
+
+						<input
+							enterKeyHint="send"
+							form="current-guess"
+							type="submit"
+							class="inline-flex w-full justify-center rounded-md border border-transparent bg-indigo-600 px-4 py-2 text-base font-medium text-white shadow-sm hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:outline-none sm:text-sm"
+							value="Submit Guess"
+						/>
+					</div>
+
+					<Keyboard
+						board={keyboard}
+						onLetter={interactive ? handleVirtualLetter : undefined}
+						onBackspace={interactive ? () => handleBackspace() : undefined}
+						onEnter={interactive ? handleSubmit : undefined}
+					/>
+				</>
+			)
+		}
+	},
+)
