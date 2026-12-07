@@ -1,8 +1,10 @@
 import { redirect } from "remix/response/redirect"
 import type { Controller } from "remix/router"
 
+import { GameStatus } from "#app/generated/prisma/client.ts"
 import { getReturnToQuery, requireAuth } from "#app/middleware/auth.ts"
 import { getGameById, getTodayRange, isGameComplete } from "#app/models/game.ts"
+import { loadPlayerStats } from "#app/models/stats.ts"
 import { routes } from "#app/routes.ts"
 import { db } from "#app/utils/db.ts"
 import { render } from "#app/utils/render.ts"
@@ -64,8 +66,14 @@ export const history = {
 			let game = gameResult.value
 
 			let showModal = isGameComplete(game.status)
+			let highlightGuess = game.status === GameStatus.WON ? game.currentGuess : null
+			let stats = showModal
+				? await loadPlayerStats(auth.identity.user.id, new Date(), highlightGuess)
+				: null
 
-			return render(<HistoricalGame url={context.url} game={game} showModal={showModal} />)
+			return render(
+				<HistoricalGame url={context.url} game={game} showModal={showModal} stats={stats} />,
+			)
 		},
 	},
 } satisfies Controller<typeof routes.history>

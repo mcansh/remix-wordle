@@ -1,0 +1,143 @@
+import { GameStatus } from "#app/generated/prisma/client.ts"
+import type { User } from "#app/generated/prisma/client.ts"
+import { gameDayKey } from "#app/models/game.ts"
+import { db } from "#app/utils/db.ts"
+
+export type FinishedGame = {
+	dayKey: string
+	won: boolean
+	guessCount: number
+}
+
+export type GuessDistribution = [number, number, number, number, number, number]
+
+export type PlayerStats = {
+	played: number
+	winPercent: number
+	currentStreak: number
+	maxStreak: number
+	distribution: GuessDistribution
+	highlightGuess: number | null
+}
+
+function shiftDayKey(key: string, days: number) {
+	let parts = key.split("-")
+	let year = Number(parts[0])
+	let month = Number(parts[1])
+	let date = Number(parts[2])
+	let utc = new Date(Date.UTC(year, month - 1, date))
+	utc.setUTCDate(utc.getUTCDate() + days)
+	let nextYear = String(utc.getUTCFullYear()).padStart(4, "0")
+	let nextMonth = String(utc.getUTCMonth() + 1).padStart(2, "0")
+	let nextDate = String(utc.getUTCDate()).padStart(2, "0")
+	return `${nextYear}-${nextMonth}-${nextDate}`
+}
+
+function dayOutcomes(games: Array<FinishedGame>) {
+	let days = new Map<string, boolean>()
+	for (let game of games) {
+		let wonAlready = days.get(game.dayKey) === true
+		days.set(game.dayKey, wonAlready || game.won)
+	}
+	return days
+}
+
+function streakEndingAt(days: Map<string, boolean>, startKey: string) {
+	let count = 0
+	let key = startKey
+	while (days.get(key) === true) {
+		count += 1
+		key = shiftDayKey(key, -1)
+	}
+	return count
+}
+
+export function computeStreaks(games: Array<FinishedGame>, todayKey: string) {
+	let days = dayOutcomes(games)
+	let today = days.get(todayKey)
+	let currentStreak = 0
+	if (today === true) {
+		currentStreak = streakEndingAt(days, todayKey)
+	} else if (today == null) {
+		currentStreak = streakEndingAt(days, shiftDayKey(todayKey, -1))
+	}
+
+	let maxStreak = 0
+	let run = 0
+	let previousWin: string | null = null
+	let keys = [...days.keys()].sort()
+	for (let key of keys) {
+		if (days.get(key) !== true) {
+			run = 0
+			previousWin = null
+			continue
+		}
+		if (previousWin != null && shiftDayKey(previousWin, 1) === key) {
+			run += 1
+		} else {
+			run = 1
+		}
+		previousWin = key
+		if (run > maxStreak) maxStreak = run
+	}
+
+	return { currentStreak, maxStreak }
+}
+
+export function computePlayerStats(
+	games: Array<FinishedGame>,
+	todayKey: string,
+	highlightGuess: number | null,
+): PlayerStats {
+	let played = games.length
+	let wins = 0
+	let distribution: GuessDistribution = [0, 0, 0, 0, 0, 0]
+	for (let game of games) {
+		if (!game.won) continue
+		wins += 1
+		if (game.guessCount >= 1 && game.guessCount <= 6) {
+			let index = game.guessCount - 1
+			let current = distribution[index]
+			if (current != null) distribution[index] = current + 1
+		}
+	}
+
+	let { currentStreak, maxStreak } = computeStreaks(games, todayKey)
+	let winPercent = played === 0 ? 0 : Math.round((wins / played) * 100)
+
+	return {
+		played,
+		winPercent,
+		currentStreak,
+		maxStreak,
+		distribution,
+		highlightGuess,
+	}
+}
+
+export async function loadPlayerStats(
+	userId: User["id"],
+	now: Date,
+	highlightGuess: number | null,
+) {
+	let games = await db.game.findMany({
+		where: { userId },
+		select: {
+			createdAt: true,
+			status: true,
+			guesses: { select: { guess: true } },
+		},
+	})
+
+	let finished: Array<FinishedGame> = []
+	for (let game of games) {
+		if (game.status !== GameStatus.WON && game.status !== GameStatus.COMPLETE) continue
+		finished.push({
+			dayKey: gameDayKey(game.createdAt),
+			won: game.status === GameStatus.WON,
+			guessCount: game.guesses.length,
+		})
+	}
+
+	return computePlayerStats(finished, gameDayKey(now), highlightGuess)
+}

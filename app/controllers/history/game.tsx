@@ -4,28 +4,36 @@ import type { Handle } from "remix/component"
 import { Document } from "#app/components/document.tsx"
 import { GameOverModal } from "#app/components/game-over-modal.tsx"
 import { Keyboard } from "#app/components/keyboard.tsx"
+import { StatsLink } from "#app/components/stats-link.tsx"
 import { TOTAL_GUESSES } from "#app/constants.ts"
 import type { GameBoard } from "#app/models/game.ts"
+import type { PlayerStats } from "#app/models/stats.ts"
 import { LetterState } from "#app/utils/game.ts"
 
-export function HistoricalGame(handle: Handle<{ url: URL; game: GameBoard; showModal: boolean }>) {
+export function HistoricalGame(
+	handle: Handle<{ url: URL; game: GameBoard; showModal: boolean; stats: PlayerStats | null }>,
+) {
 	return () => {
-		let { game, showModal } = handle.props
+		let { game, showModal, stats } = handle.props
 		return (
 			<Document url={handle.props.url} head={<title>Remix Wordle - Game {game.id}</title>}>
-				{showModal ? (
+				{showModal && stats != null ? (
 					<GameOverModal
 						currentGuess={game.currentGuess}
 						guesses={game.guesses}
 						totalGuesses={TOTAL_GUESSES}
 						winner={game.status === "WON"}
 						word={"word" in game ? game.word : ""}
+						stats={stats}
 					/>
 				) : null}
 
 				<div class="mx-auto h-full max-w-sm">
-					<header>
+					<header class="relative">
 						<h1 class="py-4 text-center text-4xl font-semibold">Remix Wordle</h1>
+						<div class="absolute top-5 right-0">
+							<StatsLink />
+						</div>
 					</header>
 
 					<main>

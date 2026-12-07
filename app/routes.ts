@@ -10,6 +10,7 @@ export const routes = route({
 		index: get("/"),
 		game: get(":id"),
 	}),
+	stats: get("stats"),
 
 	auth: {
 		login: form("login"),

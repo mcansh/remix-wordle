@@ -1,5 +1,5 @@
 import { Result, TaggedError, UnhandledException } from "better-result"
-import { endOfDay, startOfDay } from "date-fns"
+import { endOfDay, format, startOfDay } from "date-fns"
 
 import { WORD_LENGTH } from "#app/constants.ts"
 import type { Game, User } from "#app/generated/prisma/client.ts"
@@ -57,9 +57,17 @@ const FULL_GAME_SELECT = {
 
 export type FullGame = Prisma.GameGetPayload<{ select: typeof FULL_GAME_SELECT }>
 
+export function gameDay(now: Date) {
+	return startOfDay(now)
+}
+
+export function gameDayKey(now: Date) {
+	return format(gameDay(now), "yyyy-MM-dd")
+}
+
 export function getTodayRange(now: Date) {
-	let start = startOfDay(now)
-	let end = endOfDay(now)
+	let start = gameDay(now)
+	let end = endOfDay(start)
 	return { start, end }
 }
 
