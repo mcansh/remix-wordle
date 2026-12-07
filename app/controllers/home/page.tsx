@@ -90,7 +90,10 @@ export function Page(
 							/>
 						</div>
 
-						<Keyboard board={board.keyboardWithStatus} />
+						<Keyboard
+							board={board.keyboardWithStatus}
+							formId={showModal ? undefined : "current-guess"}
+						/>
 					</main>
 				</div>
 			</Document>
