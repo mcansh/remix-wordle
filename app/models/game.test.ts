@@ -139,9 +139,9 @@ describe("getGameById", () => {
 	})
 
 	it("returns GameNotFoundError when game does not exist", async () => {
-		gameDb.findUnique.mock.mockImplementation(async () => null)
+		gameDb.findFirst.mock.mockImplementation(async () => null)
 
-		let result = await getGameById("missing-game")
+		let result = await getGameById("missing-game", "user-1")
 
 		assertErr(result)
 		expect(result.error._tag).toBe("GameNotFoundError")
@@ -149,8 +149,20 @@ describe("getGameById", () => {
 		expect(result.error.gameId).toBe("missing-game")
 	})
 
+	it("returns GameNotFoundError when the game belongs to another user", async () => {
+		let game = await gameDb.create({
+			data: { userId: "user-2", word: "apple", status: GameStatus.WON },
+		})
+
+		let result = await getGameById(game.id, "user-1")
+
+		assertErr(result)
+		expect(result.error._tag).toBe("GameNotFoundError")
+		expect(result.error.gameId).toBe(game.id)
+	})
+
 	it("returns board when game exists", async () => {
-		gameDb.findUnique.mock.mockImplementation(async () =>
+		gameDb.findFirst.mock.mockImplementation(async () =>
 			buildGame({
 				guesses: [{ guess: "apple" }, { guess: "baker" }],
 				status: GameStatus.IN_PROGRESS,
@@ -158,7 +170,7 @@ describe("getGameById", () => {
 			}),
 		)
 
-		let result = await getGameById("game-1")
+		let result = await getGameById("game-1", "user-1")
 
 		assertOk(result)
 		expect(result.value.id).toBe("game-1")

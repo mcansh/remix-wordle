@@ -48,7 +48,14 @@ export const history = {
 		},
 
 		async game(context) {
-			let gameResult = await getGameById(context.params.id)
+			let auth = context.auth
+			if (auth.ok === false) {
+				return redirect(
+					routes.auth.login.index.href(undefined, { searchParams: getReturnToQuery(context.url) }),
+				)
+			}
+
+			let gameResult = await getGameById(context.params.id, auth.identity.user.id)
 
 			if (gameResult.isErr()) {
 				return render(<GameNotFound url={context.url} />, { status: 404 })
