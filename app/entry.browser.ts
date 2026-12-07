@@ -9,10 +9,6 @@ const app = run({
 		let [mod] = await Promise.all(hrefs.map((href) => import(/* @vite-ignore */ href)))
 		return mod[exportName]
 	},
-	async resolveFrame(src) {
-		let response = await fetch(new URL(src, location.href))
-		return await response.text()
-	},
 })
 
 app.ready().catch((error) => {
