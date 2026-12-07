@@ -210,10 +210,13 @@ export function createGuessErrorMessage(error: CreateGuessError): string {
 
 export type GetGameByIdError = GameNotFoundError
 
-export async function getGameById(id: Game["id"]): Promise<Result<GameBoard, GetGameByIdError>> {
-	let game = await db.game.findUnique({
+export async function getGameById(
+	id: Game["id"],
+	userId: User["id"],
+): Promise<Result<GameBoard, GetGameByIdError>> {
+	let game = await db.game.findFirst({
 		select: FULL_GAME_SELECT,
-		where: { id },
+		where: { id, userId },
 	})
 
 	if (!game) {
