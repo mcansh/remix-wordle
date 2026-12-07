@@ -30,6 +30,15 @@ export function validLength(length: number): s.Check<Array<string>> {
 	}
 }
 
+export function lettersFromForm(formData: FormData): Array<string> {
+	let letters: Array<string> = []
+	for (let entry of formData.getAll("letter")) {
+		if (typeof entry !== "string") continue
+		letters.push(entry.slice(0, 1))
+	}
+	return letters.slice(0, WORD_LENGTH)
+}
+
 export const guessWordSchema = f.object({
 	letters: f.fields(
 		s
@@ -58,6 +67,7 @@ export const home = {
 
 			if (!data.success) {
 				session.flash("error", "Invalid input")
+				session.flash("draft", lettersFromForm(formData).join(""))
 				return redirect(routes.home.index.href())
 			}
 
@@ -66,6 +76,7 @@ export const home = {
 
 			if (guessResult.isErr()) {
 				session.flash("error", createGuessErrorMessage(guessResult.error))
+				session.flash("draft", data.value.letters.join(""))
 			}
 
 			return redirect(
@@ -102,6 +113,12 @@ export const home = {
 				errorMessage = undefined
 			}
 
+			let storedDraft = session.get("draft")
+			let draft =
+				typeof storedDraft === "string" && storedDraft.length > 0
+					? Array.from(storedDraft).slice(0, WORD_LENGTH)
+					: undefined
+
 			return context.render(
 				<Page
 					url={context.url}
@@ -110,6 +127,7 @@ export const home = {
 					board={board}
 					error={errorMessage}
 					stats={stats}
+					draft={draft}
 				/>,
 			)
 		},

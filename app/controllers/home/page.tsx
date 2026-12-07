@@ -17,10 +17,11 @@ export function Page(
 		board: GameBoard
 		error?: string
 		stats: PlayerStats | null
+		draft?: Array<string>
 	}>,
 ) {
 	return () => {
-		let { showModal, showWord, board, error, stats } = handle.props
+		let { showModal, showWord, board, error, stats, draft } = handle.props
 		return (
 			<Document url={handle.props.url} head={<title>Remix Wordle</title>}>
 				{showModal && stats != null ? (
@@ -53,6 +54,7 @@ export function Page(
 												currentGuess={board.currentGuess}
 												error={error}
 												cheat={!!showWord}
+												letters={draft}
 											/>
 										</div>
 									)
