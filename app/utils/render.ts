@@ -4,6 +4,7 @@ import { getContext } from "remix/middleware/async-context"
 import { getCspNonce, inheritCspNonce } from "remix/middleware/csp"
 import { createHtmlResponse } from "remix/response/html"
 
+import { resolveClientEntry } from "#app/assets.ts"
 import { router } from "#app/router.ts"
 
 export function render(node: Remix.RemixNode, init?: ResponseInit) {
@@ -13,6 +14,7 @@ export function render(node: Remix.RemixNode, init?: ResponseInit) {
 
 	let stream = renderToStream(node, {
 		nonce,
+		resolveClientEntry,
 		resolveFrame: (src) => resolveFrame(request, src, nonce),
 		onError: console.error,
 	})
