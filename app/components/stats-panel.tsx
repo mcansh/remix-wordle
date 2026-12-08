@@ -9,8 +9,6 @@ const STATS = [
 	{ label: "Max streak", field: "maxStreak" },
 ] as const
 
-const BAR_MIN_WIDTH = "1.75rem"
-
 export function StatsPanel(handle: Handle<{ stats: PlayerStats }>) {
 	return () => {
 		let { stats } = handle.props
@@ -35,8 +33,8 @@ export function StatsPanel(handle: Handle<{ stats: PlayerStats }>) {
 						</div>
 					))}
 				</dl>
-				<h3 class="mt-4 text-center text-sm font-semibold text-gray-900">Guess distribution</h3>
-				<ol class="mt-2 grid gap-1">
+				<h3 class="mt-6 text-center text-sm font-semibold text-gray-900">Guess distribution</h3>
+				<ol class="mt-3 grid gap-1.5">
 					{stats.distribution.map((count, index) => {
 						let guessNumber = index + 1
 						let highlighted = stats.highlightGuess === guessNumber
@@ -45,32 +43,38 @@ export function StatsPanel(handle: Handle<{ stats: PlayerStats }>) {
 						return (
 							<li
 								key={guessNumber}
-								class="grid grid-cols-[1.25rem_minmax(0,1fr)] items-center gap-2 text-sm"
+								class="grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-2 text-sm"
 								data-guess={guessNumber}
 							>
 								<span class="text-right font-semibold text-gray-700 tabular-nums">
 									{guessNumber}
 									{highlighted ? <span class="sr-only"> This game</span> : null}
 								</span>
-								<div class="min-w-0">
+								<div
+									role="meter"
+									aria-label={guessLabel}
+									aria-valuemin={0}
+									aria-valuemax={maxCount}
+									aria-valuenow={count}
+									aria-valuetext={String(count)}
+									data-highlight={highlighted ? "true" : "false"}
+									class="h-6 overflow-hidden rounded-full bg-gray-50"
+								>
 									<div
-										role="meter"
-										aria-label={guessLabel}
-										aria-valuemin={0}
-										aria-valuemax={maxCount}
-										aria-valuenow={count}
-										aria-valuetext={String(count)}
-										data-highlight={highlighted ? "true" : "false"}
 										class={
 											highlighted
-												? "flex h-5 items-center justify-end bg-green-700 px-1.5 font-bold text-white tabular-nums"
-												: "flex h-5 items-center justify-end bg-gray-600 px-1.5 font-bold text-white tabular-nums"
+												? "h-full rounded-full bg-green-600"
+												: "h-full rounded-full bg-gray-500"
 										}
-										style={{ width: `max(${BAR_MIN_WIDTH}, ${share}%)` }}
-									>
-										<span aria-hidden="true">{count}</span>
-									</div>
+										style={{ width: count === 0 ? "0" : `max(1.5rem, ${share}%)` }}
+									/>
 								</div>
+								<span
+									aria-hidden="true"
+									class="min-w-6 text-right font-semibold text-gray-900 tabular-nums"
+								>
+									{count}
+								</span>
 							</li>
 						)
 					})}
