@@ -79,6 +79,48 @@ jobs:
       - name: 🧪 Run Tests
         run: pnpm test
 
+  test-postgres:
+    name: 🧪 PostgreSQL integration
+    if: github.repository == 'mcansh/remix-wordle'
+
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: remix_wordle_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d remix_wordle_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: ⬇️ Checkout repo
+        uses: actions/checkout@v5
+
+      - name: 📦 Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: ⎔ Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: ".node-version"
+          cache: pnpm
+
+      - name: 📥 Install
+        run: pnpm install --frozen-lockfile
+
+      - name: 🗄️ Migrate PostgreSQL
+        run: pnpm exec prisma migrate deploy
+
+      - name: 🧪 Test game concurrency
+        env:
+          WORDLE_POSTGRES_TEST: "1"
+        run: pnpm test --type server app/models/game.concurrency.test.ts
+
   e2e:
     name: 🧪 E2E
     if: github.repository == 'mcansh/remix-wordle'

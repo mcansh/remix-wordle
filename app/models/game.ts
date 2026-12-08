@@ -94,7 +94,7 @@ export async function getTodaysGame(userId: User["id"]): Promise<FullGame> {
 	if (existing) return existing
 
 	try {
-		return await createGame(userId)
+		return await createGame(userId, day)
 	} catch (error) {
 		if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
 			let game = await db.game.findUnique({
@@ -138,11 +138,11 @@ export function getFullBoard(game: FullGame) {
 	}
 }
 
-export async function createGame(userId: User["id"]): Promise<FullGame> {
+export async function createGame(userId: User["id"], day = gameDay(new Date())): Promise<FullGame> {
 	let game = await db.game.create({
 		data: {
 			userId,
-			day: gameDay(new Date()),
+			day,
 			word: getRandomWord(),
 			status: GameStatus.EMPTY,
 		},

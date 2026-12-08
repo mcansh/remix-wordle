@@ -260,7 +260,7 @@ export type GameCreateInput = {
   id?: string
   createdAt?: Date | string
   updatedAt?: Date | string
-  day: Date | string
+  day?: Date | string
   word: string
   status: $Enums.GameStatus
   user: Prisma.UserCreateNestedOneWithoutGamesInput
@@ -271,7 +271,7 @@ export type GameUncheckedCreateInput = {
   id?: string
   createdAt?: Date | string
   updatedAt?: Date | string
-  day: Date | string
+  day?: Date | string
   userId: string
   word: string
   status: $Enums.GameStatus
@@ -304,7 +304,7 @@ export type GameCreateManyInput = {
   id?: string
   createdAt?: Date | string
   updatedAt?: Date | string
-  day: Date | string
+  day?: Date | string
   userId: string
   word: string
   status: $Enums.GameStatus
@@ -443,7 +443,7 @@ export type GameCreateWithoutUserInput = {
   id?: string
   createdAt?: Date | string
   updatedAt?: Date | string
-  day: Date | string
+  day?: Date | string
   word: string
   status: $Enums.GameStatus
   guesses?: Prisma.GuessCreateNestedManyWithoutGameInput
@@ -453,7 +453,7 @@ export type GameUncheckedCreateWithoutUserInput = {
   id?: string
   createdAt?: Date | string
   updatedAt?: Date | string
-  day: Date | string
+  day?: Date | string
   word: string
   status: $Enums.GameStatus
   guesses?: Prisma.GuessUncheckedCreateNestedManyWithoutGameInput
@@ -502,7 +502,7 @@ export type GameCreateWithoutGuessesInput = {
   id?: string
   createdAt?: Date | string
   updatedAt?: Date | string
-  day: Date | string
+  day?: Date | string
   word: string
   status: $Enums.GameStatus
   user: Prisma.UserCreateNestedOneWithoutGamesInput
@@ -512,7 +512,7 @@ export type GameUncheckedCreateWithoutGuessesInput = {
   id?: string
   createdAt?: Date | string
   updatedAt?: Date | string
-  day: Date | string
+  day?: Date | string
   userId: string
   word: string
   status: $Enums.GameStatus
@@ -558,7 +558,7 @@ export type GameCreateManyUserInput = {
   id?: string
   createdAt?: Date | string
   updatedAt?: Date | string
-  day: Date | string
+  day?: Date | string
   word: string
   status: $Enums.GameStatus
 }

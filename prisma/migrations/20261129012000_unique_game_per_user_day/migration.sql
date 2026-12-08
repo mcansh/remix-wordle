@@ -1,73 +1,108 @@
--- One game per user per UTC day. Existing duplicate rows are merged onto the
--- game that already has the most guesses so this unique index can be created.
+-- Keep the backfill and repair atomic while the previous release can still write.
+BEGIN;
 
 ALTER TABLE "Game" ADD COLUMN "day" DATE;
 
 UPDATE "Game"
-SET "day" = ("createdAt" AT TIME ZONE 'UTC')::date;
+SET "day" = "createdAt"::date;
 
-CREATE TEMP TABLE "game_day_rank" AS
-SELECT
-    id,
-    "userId",
-    "day",
+CREATE TEMP TABLE game_day_rank ON COMMIT DROP AS
+WITH game_guesses AS (
+    SELECT
+        game.id,
+        game."userId",
+        game."day",
+        game.word,
+        game."updatedAt",
+        COUNT(guess.id) AS guess_count,
+        COALESCE(BOOL_OR(guess.guess = game.word), false) AS has_win
+    FROM "Game" AS game
+    LEFT JOIN "Guess" AS guess ON guess."gameId" = game.id
+    GROUP BY game.id
+)
+SELECT *,
     ROW_NUMBER() OVER (
         PARTITION BY "userId", "day"
-        ORDER BY (
-            SELECT COUNT(*) FROM "Guess" WHERE "Guess"."gameId" = "Game".id
-        ) DESC,
-        "updatedAt" DESC,
-        id ASC
+        ORDER BY has_win DESC, guess_count DESC, "updatedAt" DESC, id
     ) AS rank
-FROM "Game";
+FROM game_guesses;
 
-UPDATE "Guess" AS moved
-SET "gameId" = keeper.id
-FROM "game_day_rank" AS loser
-JOIN "game_day_rank" AS keeper
-    ON keeper."userId" = loser."userId"
-    AND keeper."day" = loser."day"
-    AND keeper.rank = 1
-WHERE moved."gameId" = loser.id
-    AND loser.rank > 1
-    AND NOT EXISTS (
-        SELECT 1
-        FROM "Guess" AS existing
-        WHERE existing."gameId" = keeper.id
-            AND existing.guess = moved.guess
-    );
+CREATE TEMP TABLE changed_game_guesses (id TEXT PRIMARY KEY) ON COMMIT DROP;
 
-DELETE FROM "Guess"
-WHERE "gameId" IN (SELECT id FROM "game_day_rank" WHERE rank > 1);
+-- Salvage distinct guesses from games with the same answer that can still use them.
+WITH candidates AS (
+    SELECT DISTINCT ON (keeper.id, moved.guess) keeper.id AS keeper_id, moved.id
+    FROM game_day_rank AS loser
+    JOIN game_day_rank AS keeper
+        ON keeper."userId" = loser."userId"
+        AND keeper."day" = loser."day"
+        AND keeper.word = loser.word
+        AND keeper.rank = 1
+    JOIN "Guess" AS moved ON moved."gameId" = loser.id
+    WHERE loser.rank > 1
+        AND NOT keeper.has_win
+        AND keeper.guess_count < 6
+        AND NOT EXISTS (
+            SELECT 1 FROM "Guess" AS existing
+            WHERE existing."gameId" = keeper.id AND existing.guess = moved.guess
+        )
+    ORDER BY keeper.id, moved.guess, moved."createdAt", moved.id
+), moved AS (
+    UPDATE "Guess" AS guess
+    SET "gameId" = candidates.keeper_id
+    FROM candidates
+    WHERE guess.id = candidates.id
+    RETURNING guess."gameId"
+)
+INSERT INTO changed_game_guesses SELECT "gameId" FROM moved ON CONFLICT DO NOTHING;
 
+-- The foreign key cascades to any guesses still attached to the discarded games.
 DELETE FROM "Game"
-WHERE id IN (SELECT id FROM "game_day_rank" WHERE rank > 1);
+WHERE id IN (SELECT id FROM game_day_rank WHERE rank > 1);
 
+-- Keep up to six guesses, including the winning guess if there is one.
 WITH numbered AS (
     SELECT
-        id,
+        guess.id,
         ROW_NUMBER() OVER (
-            PARTITION BY "gameId"
-            ORDER BY "createdAt" ASC, id ASC
-        ) AS position
-    FROM "Guess"
+            PARTITION BY guess."gameId"
+            ORDER BY (guess.guess = game.word) DESC, guess."createdAt", guess.id
+        ) AS position,
+        (guess."createdAt", guess.id) > (win."createdAt", win.id) AS after_win
+    FROM "Guess" AS guess
+    JOIN "Game" AS game ON game.id = guess."gameId"
+    LEFT JOIN "Guess" AS win ON win."gameId" = game.id AND win.guess = game.word
+), trimmed AS (
+    DELETE FROM "Guess" AS guess
+    USING numbered
+    WHERE guess.id = numbered.id AND (numbered.position > 6 OR numbered.after_win)
+    RETURNING guess."gameId"
 )
-DELETE FROM "Guess"
-WHERE id IN (SELECT id FROM numbered WHERE position > 6);
+INSERT INTO changed_game_guesses SELECT "gameId" FROM trimmed ON CONFLICT DO NOTHING;
 
+WITH repaired AS (
+    SELECT game.id, COUNT(guess.id) AS guess_count, BOOL_OR(guess.guess = game.word) AS has_win
+    FROM changed_game_guesses AS changed
+    JOIN "Game" AS game ON game.id = changed.id
+    LEFT JOIN "Guess" AS guess ON guess."gameId" = game.id
+    GROUP BY game.id
+)
 UPDATE "Game" AS game
 SET status = CASE
-    WHEN EXISTS (
-        SELECT 1
-        FROM "Guess"
-        WHERE "Guess"."gameId" = game.id
-            AND "Guess".guess = game.word
-    ) THEN 'WON'::"GameStatus"
-    WHEN (SELECT COUNT(*) FROM "Guess" WHERE "Guess"."gameId" = game.id) >= 6 THEN 'COMPLETE'::"GameStatus"
-    WHEN (SELECT COUNT(*) FROM "Guess" WHERE "Guess"."gameId" = game.id) = 0 THEN 'EMPTY'::"GameStatus"
+    WHEN repaired.has_win THEN 'WON'::"GameStatus"
+    WHEN game.status = 'COMPLETE' OR repaired.guess_count >= 6
+        OR game."day" < (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date THEN 'COMPLETE'::"GameStatus"
+    WHEN repaired.guess_count = 0 THEN 'EMPTY'::"GameStatus"
     ELSE 'IN_PROGRESS'::"GameStatus"
-END;
+END
+FROM repaired
+WHERE game.id = repaired.id;
 
-ALTER TABLE "Game" ALTER COLUMN "day" SET NOT NULL;
+-- The previous application version omits day when it creates a game.
+ALTER TABLE "Game"
+    ALTER COLUMN "day" SET DEFAULT (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date,
+    ALTER COLUMN "day" SET NOT NULL;
 
 CREATE UNIQUE INDEX "Game_userId_day_key" ON "Game"("userId", "day");
+
+COMMIT;
