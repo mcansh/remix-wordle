@@ -19,3 +19,18 @@ export const stylesheets: Array<string> =
 	manifest.mode === "unavailable"
 		? []
 		: await assets.getStylesheets(["app/entry.server.ts", "app/entry.browser.ts"])
+
+export async function resolveClientEntry(entryId: string, component: { name: string }) {
+	let exportName = entryId.split("#")[1] || component.name
+	if (manifest.mode === "unavailable") {
+		return {
+			href: unavailableScriptEntry.href,
+			importMap: unavailableScriptEntry.importMap,
+			exportName,
+			preloads: unavailableScriptEntry.preloads,
+		}
+	}
+
+	let { href, importMap, preloads } = await assets.getScriptEntry(entryId)
+	return { href, importMap, exportName, preloads }
+}
