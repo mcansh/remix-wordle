@@ -89,7 +89,7 @@ export function GameOverModal(handle: Handle<GameOverModalProps>) {
 												The word was <strong>{word}</strong>. Come back and try again tomorrow
 											</p>
 
-											<StatsPanel stats={stats} />
+											<StatsPanel stats={stats} highlightLabel="This game" />
 
 											<p>
 												View your&nbsp;

@@ -56,7 +56,8 @@ function Lead(stats: PlayerStats) {
 	let noun = guesses.length === 1 ? "guess" : "guesses"
 	return (
 		<>
-			You win {percent} of your games, most often on {noun} {guessMarks(guesses)}.
+			You win {percent} of your games, most often on {noun} {guessMarks(guesses)} among the wins
+			shown below.
 		</>
 	)
 }
@@ -91,17 +92,17 @@ function StreakPips(current: number, max: number) {
 	)
 }
 
-function tileLabel(guess: number, count: number, latest: boolean) {
+function tileLabel(guess: number, count: number, highlightLabel: string | null) {
 	let guessNoun = guess === 1 ? "guess" : "guesses"
 	let winNoun = count === 1 ? "win" : "wins"
 	let label = `${guess} ${guessNoun}, ${count} ${winNoun}`
-	if (latest) label += ", latest win"
+	if (highlightLabel != null) label += `. ${highlightLabel}`
 	return label
 }
 
-export function StatsPanel(handle: Handle<{ stats: PlayerStats }>) {
+export function StatsPanel(handle: Handle<{ stats: PlayerStats; highlightLabel?: string }>) {
 	return () => {
-		let { stats } = handle.props
+		let { stats, highlightLabel = "Latest win" } = handle.props
 		return (
 			<section
 				aria-label="Statistics"
@@ -115,27 +116,30 @@ export function StatsPanel(handle: Handle<{ stats: PlayerStats }>) {
 						<span class="text-xs leading-4 font-normal text-gray-600">wins per guess</span>
 					</h3>
 					<ol
+						role="list"
 						aria-label="Wins by number of guesses"
 						class="mt-3 grid list-none grid-cols-6 gap-2 p-0"
 					>
 						{stats.distribution.map((count, index) => {
 							let guess = index + 1
 							let level = heatLevel(count, stats.distribution)
-							let latest = stats.highlightGuess === guess
+							let highlighted = stats.highlightGuess === guess
 							return (
 								<li
 									key={guess}
 									data-guess={guess}
 									data-heat={level}
-									data-highlight={latest ? "true" : "false"}
-									aria-label={tileLabel(guess, count, latest)}
+									data-highlight={highlighted ? "true" : "false"}
 									class={clsx(
 										"flex aspect-square items-center justify-center rounded-md text-2xl leading-none tabular-nums",
 										HEAT[level],
-										latest ? "ring-2 ring-gray-900 ring-offset-2" : null,
+										highlighted ? "ring-2 ring-gray-900 ring-offset-2" : null,
 									)}
 								>
 									<span aria-hidden="true">{count}</span>
+									<span class="sr-only">
+										{tileLabel(guess, count, highlighted ? highlightLabel : null)}
+									</span>
 								</li>
 							)
 						})}
@@ -146,9 +150,9 @@ export function StatsPanel(handle: Handle<{ stats: PlayerStats }>) {
 					>
 						{stats.distribution.map((_count, index) => {
 							let guess = index + 1
-							let latest = stats.highlightGuess === guess
+							let highlighted = stats.highlightGuess === guess
 							return (
-								<li key={guess} class={latest ? "text-gray-900" : undefined}>
+								<li key={guess} class={highlighted ? "text-gray-900" : undefined}>
 									{guess}
 								</li>
 							)
@@ -164,7 +168,7 @@ export function StatsPanel(handle: Handle<{ stats: PlayerStats }>) {
 						</span>
 						<span class="inline-flex items-center gap-1.5">
 							<span class="inline-block size-3.5 rounded-[3px] bg-white ring-[1.5px] ring-gray-900" />
-							Latest win
+							{highlightLabel}
 						</span>
 					</div>
 				</div>
