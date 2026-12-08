@@ -85,6 +85,11 @@ describe("player stats", () => {
 		assertContains(html, "Max streak")
 		assertContains(html, "Guess distribution")
 		assertContains(html, ">1<")
+		assertContains(html, 'role="meter"')
+		assertContains(html, 'data-guess="1"')
+		assertContains(html, 'data-highlight="true"')
+		assertContains(html, 'aria-valuenow="1"')
+		assertNotContains(html, "<meter")
 		assertNotContains(html, "How to play")
 	})
 

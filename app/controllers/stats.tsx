@@ -42,7 +42,7 @@ export const stats = {
 			return redirect(loginRedirect(context.url))
 		}
 
-		let summary = await loadPlayerStats(auth.identity.user.id, new Date(), null)
+		let summary = await loadPlayerStats(auth.identity.user.id, new Date())
 		return render(<StatsPage url={context.url} stats={summary} />)
 	},
 } satisfies Action<typeof routes.stats>

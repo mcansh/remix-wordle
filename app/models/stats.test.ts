@@ -154,4 +154,36 @@ describe("loadPlayerStats", () => {
 		expect(stats.distribution).toEqual([0, 1, 0, 0, 0, 0])
 		expect(stats.highlightGuess).toBeNull()
 	})
+
+	it("highlights the latest win when the caller does not pass a guess", async () => {
+		let older = new Date()
+		older.setDate(older.getDate() - 3)
+		older.setHours(12, 0, 0, 0)
+		let newer = new Date()
+		newer.setDate(newer.getDate() - 1)
+		newer.setHours(12, 0, 0, 0)
+
+		await gameDb.create({
+			data: {
+				userId: "user-1",
+				word: "apple",
+				status: "WON",
+				createdAt: older,
+				guesses: [{ guess: "a" }, { guess: "b" }, { guess: "c" }, { guess: "d" }],
+			},
+		})
+		await gameDb.create({
+			data: {
+				userId: "user-1",
+				word: "apple",
+				status: "WON",
+				createdAt: newer,
+				guesses: [{ guess: "crane" }, { guess: "apple" }],
+			},
+		})
+
+		let stats = await loadPlayerStats("user-1", new Date())
+
+		expect(stats.highlightGuess).toBe(2)
+	})
 })

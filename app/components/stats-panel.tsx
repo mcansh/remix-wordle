@@ -9,6 +9,8 @@ const STATS = [
 	{ label: "Max streak", field: "maxStreak" },
 ] as const
 
+const BAR_MIN_WIDTH = "1.75rem"
+
 export function StatsPanel(handle: Handle<{ stats: PlayerStats }>) {
 	return () => {
 		let { stats } = handle.props
@@ -18,39 +20,57 @@ export function StatsPanel(handle: Handle<{ stats: PlayerStats }>) {
 				<h2 class="text-center text-sm font-semibold tracking-wide text-gray-900 uppercase">
 					Statistics
 				</h2>
-				<dl class="mt-3 grid grid-cols-4 gap-2 text-center">
+				<dl class="mt-3 grid grid-cols-4 items-start gap-1 text-center">
 					{STATS.map((item) => (
-						<div key={item.label}>
-							<dd class="text-2xl font-semibold text-gray-900">{stats[item.field]}</dd>
-							<dt class="text-xs text-gray-500">{item.label}</dt>
+						<div key={item.label} class="min-w-0">
+							<dd class="text-3xl font-semibold text-gray-900 tabular-nums">{stats[item.field]}</dd>
+							<dt class="mt-1 text-xs leading-tight text-gray-500">
+								<span class="sr-only">{item.label}</span>
+								{(item.label.length > 8 ? item.label.split(" ") : [item.label]).map((word) => (
+									<span key={word} aria-hidden="true" class="block">
+										{word}
+									</span>
+								))}
+							</dt>
 						</div>
 					))}
 				</dl>
 				<h3 class="mt-4 text-center text-sm font-semibold text-gray-900">Guess distribution</h3>
-				<ol class="mt-2 space-y-1">
+				<ol class="mt-2 grid gap-1">
 					{stats.distribution.map((count, index) => {
 						let guessNumber = index + 1
 						let highlighted = stats.highlightGuess === guessNumber
 						let guessLabel = guessNumber === 1 ? "1 guess" : `${guessNumber} guesses`
+						let share = (count / maxCount) * 100
 						return (
 							<li
 								key={guessNumber}
-								class="flex items-center gap-2 text-sm"
+								class="grid grid-cols-[1.25rem_minmax(0,1fr)] items-center gap-2 text-sm"
 								data-guess={guessNumber}
 							>
-								<span class="w-4 text-gray-700">{guessNumber}</span>
-								<meter
-									min={0}
-									max={maxCount}
-									value={count}
-									aria-label={guessLabel}
-									class={highlighted ? "h-4 flex-1 accent-green-600" : "h-4 flex-1 accent-gray-500"}
-									data-highlight={highlighted ? "true" : "false"}
-								/>
-								<span class={highlighted ? "font-semibold text-green-700" : "text-gray-700"}>
-									{count}
+								<span class="text-right font-semibold text-gray-700 tabular-nums">
+									{guessNumber}
+									{highlighted ? <span class="sr-only"> This game</span> : null}
 								</span>
-								{highlighted ? <span class="sr-only">This game</span> : null}
+								<div class="min-w-0">
+									<div
+										role="meter"
+										aria-label={guessLabel}
+										aria-valuemin={0}
+										aria-valuemax={maxCount}
+										aria-valuenow={count}
+										aria-valuetext={String(count)}
+										data-highlight={highlighted ? "true" : "false"}
+										class={
+											highlighted
+												? "flex h-5 items-center justify-end bg-green-500 px-1.5 font-bold text-white tabular-nums"
+												: "flex h-5 items-center justify-end bg-gray-400 px-1.5 font-bold text-white tabular-nums"
+										}
+										style={{ width: `max(${BAR_MIN_WIDTH}, ${share}%)` }}
+									>
+										<span aria-hidden="true">{count}</span>
+									</div>
+								</div>
 							</li>
 						)
 					})}
