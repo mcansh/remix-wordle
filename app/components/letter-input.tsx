@@ -4,11 +4,12 @@ import type { Handle } from "remix/component"
 type LetterInputProps = {
 	errorMessage?: string | null
 	index: number
+	value?: string
 }
 
 export function LetterInput(handle: Handle<LetterInputProps>) {
 	return () => {
-		let { errorMessage, index } = handle.props
+		let { errorMessage, index, value } = handle.props
 		return (
 			<input
 				class={clsx(
@@ -22,6 +23,7 @@ export function LetterInput(handle: Handle<LetterInputProps>) {
 				aria-label={`letter ${index + 1}`}
 				placeholder=" "
 				autoFocus={index === 0}
+				value={value}
 			/>
 		)
 	}
