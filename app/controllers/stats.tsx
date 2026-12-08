@@ -22,8 +22,8 @@ function StatsPage(handle: Handle<{ url: URL; stats: PlayerStats }>) {
 					</header>
 					<main>
 						<StatsPanel stats={stats} />
-						<p class="mt-6 text-center text-sm">
-							<a class="text-indigo-600" href={routes.history.index.href()}>
+						<p class="mt-7 text-center text-sm">
+							<a class="font-medium text-indigo-600" href={routes.history.index.href()}>
 								Game history
 							</a>
 						</p>
