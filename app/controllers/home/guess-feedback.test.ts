@@ -73,6 +73,19 @@ describe("rejected guess feedback", () => {
 		assertContains(html, 'value="c"')
 	})
 
+	it("keeps a blank tile in its original position after rejection", async () => {
+		let sessionCookie = await loginAsTestUser()
+		let letters = ["a", "", "p", "l", "e"]
+		let html = await submitGuess(sessionCookie, letters)
+
+		assertContains(html, "You must guess a word of length 5")
+		assertContains(html, "guess-row-shake")
+		let row = html.match(/<form\b[^>]*\bid="current-guess"[^>]*>([\s\S]*?)<\/form>/)?.[1] ?? ""
+		let inputs = row.match(/<input\b[^>]*\bname="letter"[^>]*>/g) ?? []
+		let values = inputs.map((input) => input.match(/\bvalue="([^"]*)"/)?.[1] ?? "")
+		expect(values).toEqual(letters)
+	})
+
 	it("does not shake or keep an error after an accepted guess", async () => {
 		await gameDb.create({
 			data: { userId: "user-test", word: "other", status: "IN_PROGRESS" },
