@@ -113,7 +113,9 @@ describe("app and account routes stay noindex", () => {
 	it("still redirects logged-out visitors away from game history", async () => {
 		let response = await router.fetch("https://wordle.mcan.sh/history", { redirect: "manual" })
 		expect(response.status).toBe(302)
-		expect(response.headers.get("Location")).toBe("/login")
+		expect(response.headers.get("Location")).toBe(
+			`/login?returnTo=${encodeURIComponent("/history")}`,
+		)
 	})
 
 	it("still redirects unauthenticated guess submissions to login", async () => {

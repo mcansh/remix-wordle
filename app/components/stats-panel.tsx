@@ -31,6 +31,7 @@ export function StatsPanel(handle: Handle<{ stats: PlayerStats }>) {
 					{stats.distribution.map((count, index) => {
 						let guessNumber = index + 1
 						let highlighted = stats.highlightGuess === guessNumber
+						let guessLabel = guessNumber === 1 ? "1 guess" : `${guessNumber} guesses`
 						return (
 							<li
 								key={guessNumber}
@@ -42,12 +43,14 @@ export function StatsPanel(handle: Handle<{ stats: PlayerStats }>) {
 									min={0}
 									max={maxCount}
 									value={count}
+									aria-label={guessLabel}
 									class={highlighted ? "h-4 flex-1 accent-green-600" : "h-4 flex-1 accent-gray-500"}
 									data-highlight={highlighted ? "true" : "false"}
 								/>
 								<span class={highlighted ? "font-semibold text-green-700" : "text-gray-700"}>
 									{count}
 								</span>
+								{highlighted ? <span class="sr-only">This game</span> : null}
 							</li>
 						)
 					})}

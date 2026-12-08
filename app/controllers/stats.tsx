@@ -3,8 +3,9 @@ import { redirect } from "remix/response/redirect"
 import type { Action } from "remix/router"
 
 import { Document } from "#app/components/document.tsx"
+import { GameTitle } from "#app/components/game-title.tsx"
 import { StatsPanel } from "#app/components/stats-panel.tsx"
-import { getReturnToQuery, requireAuth } from "#app/middleware/auth.ts"
+import { loginRedirect, requireAuth } from "#app/middleware/auth.ts"
 import { loadPlayerStats } from "#app/models/stats.ts"
 import type { PlayerStats } from "#app/models/stats.ts"
 import { routes } from "#app/routes.ts"
@@ -16,11 +17,8 @@ function StatsPage(handle: Handle<{ url: URL; stats: PlayerStats }>) {
 		return (
 			<Document url={handle.props.url} head={<title>Remix Wordle Stats</title>}>
 				<div class="mx-auto h-full max-w-sm px-4">
-					<header class="flex items-center justify-between">
-						<h1 class="py-4 text-4xl font-semibold">Remix Wordle</h1>
-						<a class="text-sm font-medium text-indigo-600" href={routes.home.index.href()}>
-							Play
-						</a>
+					<header>
+						<GameTitle href="play" />
 					</header>
 					<main>
 						<StatsPanel stats={stats} />
@@ -41,9 +39,7 @@ export const stats = {
 	async handler(context) {
 		let auth = context.auth
 		if (auth.ok === false) {
-			return redirect(
-				routes.auth.login.index.href(undefined, { searchParams: getReturnToQuery(context.url) }),
-			)
+			return redirect(loginRedirect(context.url))
 		}
 
 		let summary = await loadPlayerStats(auth.identity.user.id, new Date(), null)

@@ -32,11 +32,25 @@ describe("player stats", () => {
 		resetDbMocks()
 	})
 
-	it("redirects logged-out visitors to login", async () => {
+	it("returns to stats after a signed-out visitor logs in", async () => {
 		let response = await router.fetch("https://wordle.mcan.sh/stats", { redirect: "manual" })
 
 		expect(response.status).toBe(302)
-		expect(response.headers.get("Location")).toContain("/login")
+		let location = response.headers.get("Location")
+		expect(location).toContain("/login")
+		expect(location).toContain(`returnTo=${encodeURIComponent("/stats")}`)
+
+		let loginResponse = await router.fetch(new URL(location!, "https://wordle.mcan.sh"), {
+			method: "POST",
+			body: new URLSearchParams({
+				email: "testuser@example.com",
+				password: "mytestaccountpassword",
+			}),
+			redirect: "manual",
+		})
+
+		expect(loginResponse.status).toBe(302)
+		expect(loginResponse.headers.get("Location")).toBe("/stats")
 	})
 
 	it("shows played games, win percent, streaks, and the header link", async () => {
@@ -90,6 +104,8 @@ describe("player stats", () => {
 		assertContains(html, "Statistics")
 		assertContains(html, 'data-guess="2"')
 		assertContains(html, 'data-highlight="true"')
+		assertContains(html, 'aria-label="2 guesses"')
+		assertContains(html, "This game")
 		assertContains(html, "The word was")
 		assertContains(html, "apple")
 	})
