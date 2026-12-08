@@ -71,10 +71,18 @@ export const passwordProvider = createCredentialsAuthProvider({
 })
 
 export const requireAuth = requireAuthenticated<AuthIdentity>({
-	onFailure() {
-		return redirect(routes.auth.login.index.href())
+	onFailure(context) {
+		return redirect(loginRedirect(context.url))
 	},
 })
+
+export function loginRedirect(url: URL): string {
+	let returnTo = getSafeReturnTo(url.pathname + url.search)
+	return routes.auth.login.index.href(
+		undefined,
+		returnTo == null ? undefined : { searchParams: { returnTo } },
+	)
+}
 
 export function getPostAuthRedirect(url: URL, fallback = routes.home.index.href()): string {
 	return getSafeReturnTo(url.searchParams.get("returnTo")) ?? fallback

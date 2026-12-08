@@ -119,19 +119,30 @@ export const gameDb = {
 	findMany: createMock(async (args: { where?: Record<string, unknown> } = {}) =>
 		games.filter((row) => matchesWhere(row, args.where)),
 	),
-	create: createMock(async (args: { data: { userId: string; word: string; status: string } }) => {
-		let game: GameRecord = {
-			id: `game-${games.length + 1}`,
-			createdAt: new Date(),
-			updatedAt: new Date(),
-			userId: args.data.userId,
-			word: args.data.word,
-			status: args.data.status,
-			guesses: [],
-		}
-		games.push(game)
-		return game
-	}),
+	create: createMock(
+		async (args: {
+			data: {
+				userId: string
+				word: string
+				status: string
+				createdAt?: Date
+				guesses?: Array<{ guess: string }>
+			}
+		}) => {
+			let createdAt = args.data.createdAt ?? new Date()
+			let game: GameRecord = {
+				id: `game-${games.length + 1}`,
+				createdAt,
+				updatedAt: createdAt,
+				userId: args.data.userId,
+				word: args.data.word,
+				status: args.data.status,
+				guesses: args.data.guesses ?? [],
+			}
+			games.push(game)
+			return game
+		},
+	),
 	update: createMock(async (args: { where: { id: string }; data: Record<string, unknown> }) => {
 		let game = games.find((row) => row.id === args.where.id)
 		if (!game) return game

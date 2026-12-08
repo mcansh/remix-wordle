@@ -4,6 +4,7 @@ import { redirect } from "remix/response/redirect"
 import type { Controller } from "remix/router"
 
 import { REVEAL_WORD, ROBOTS_INDEX, WORD_LENGTH } from "#app/constants.ts"
+import { GameStatus } from "#app/generated/prisma/client.ts"
 import { getReturnToQuery } from "#app/middleware/auth.ts"
 import {
 	createGuess,
@@ -12,6 +13,7 @@ import {
 	getTodaysGame,
 	isGameComplete,
 } from "#app/models/game.ts"
+import { loadPlayerStats } from "#app/models/stats.ts"
 import { routes } from "#app/routes.ts"
 import { render } from "#app/utils/render.ts"
 
@@ -88,6 +90,10 @@ export const home = {
 			let board = getFullBoard(game)
 
 			let showModal = isGameComplete(game.status)
+			let highlightGuess = game.status === GameStatus.WON ? board.currentGuess : null
+			let stats = showModal
+				? await loadPlayerStats(auth.identity.user.id, new Date(), highlightGuess)
+				: null
 
 			let showWord = showModal || context.url.searchParams.has(REVEAL_WORD) ? board.word : undefined
 
@@ -104,6 +110,7 @@ export const home = {
 					showWord={showWord}
 					board={board}
 					error={errorMessage}
+					stats={stats}
 				/>,
 			)
 		},

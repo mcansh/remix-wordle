@@ -19,6 +19,7 @@ import { history } from "./controllers/history/controller.tsx"
 import { home } from "./controllers/home/controller.tsx"
 import { robots } from "./controllers/robots.ts"
 import { sitemap } from "./controllers/sitemap.ts"
+import { stats } from "./controllers/stats.tsx"
 import { loadAuth } from "./middleware/auth.ts"
 import { htmlRobotsTag } from "./middleware/robots.ts"
 import { securityHeaders } from "./middleware/security.ts"
@@ -81,3 +82,4 @@ router.map(routes.auth.resetPassword, resetPasswordController)
 router.map(routes.health, health)
 router.map(routes.robots, robots)
 router.map(routes.sitemap, sitemap)
+router.map(routes.stats, stats)

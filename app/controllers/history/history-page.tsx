@@ -2,6 +2,7 @@ import { clsx } from "clsx"
 import type { Handle } from "remix/component"
 
 import { Document } from "#app/components/document.tsx"
+import { StatsLink } from "#app/components/stats-link.tsx"
 import type { Prisma } from "#app/generated/prisma/client.ts"
 import { routes } from "#app/routes.ts"
 
@@ -47,7 +48,10 @@ export function HistoricalGameList(
 				<div class="px-4 pt-8 sm:px-6 lg:px-8">
 					<div class="sm:flex sm:items-center">
 						<div class="sm:flex-auto">
-							<h1 class="text-base leading-6 font-semibold text-gray-900">History</h1>
+							<div class="flex items-center justify-between gap-4">
+								<h1 class="text-base leading-6 font-semibold text-gray-900">History</h1>
+								<StatsLink />
+							</div>
 							<p class="mt-2 text-sm text-gray-700">A history of all of your games.</p>
 						</div>
 					</div>

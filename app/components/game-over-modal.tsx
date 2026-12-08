@@ -4,8 +4,10 @@ import clsx from "clsx"
 import type { Handle } from "remix/component"
 import { on } from "remix/component"
 
+import { StatsPanel } from "#app/components/stats-panel.tsx"
 import checkIconUrl from "#app/icons/check.svg"
 import xIconUrl from "#app/icons/x.svg"
+import type { PlayerStats } from "#app/models/stats.ts"
 import { routes } from "#app/routes.ts"
 import { boardToEmoji } from "#app/utils/board-to-emoji.ts"
 import type { ComputedGuess } from "#app/utils/game.ts"
@@ -18,12 +20,13 @@ type GameOverModalProps = {
 	totalGuesses: number
 	winner: boolean
 	word: string
+	stats: PlayerStats
 }
 
 export function GameOverModal(handle: Handle<GameOverModalProps>) {
 	let copied = false
 	return () => {
-		let { currentGuess, guesses, totalGuesses, winner, word } = handle.props
+		let { currentGuess, guesses, totalGuesses, winner, word, stats } = handle.props
 		return (
 			<div class="relative z-10" role="dialog" aria-modal="true">
 				<div class="fixed inset-0 bg-gray-500/75 transition-opacity" />
@@ -85,6 +88,8 @@ export function GameOverModal(handle: Handle<GameOverModalProps>) {
 											<p>
 												The word was <strong>{word}</strong>. Come back and try again tomorrow
 											</p>
+
+											<StatsPanel stats={stats} />
 
 											<p>
 												View your&nbsp;

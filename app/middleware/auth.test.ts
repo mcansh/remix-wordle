@@ -1,7 +1,7 @@
 import { expect } from "remix/assert"
 import { describe, it } from "remix/test"
 
-import { getPostAuthRedirect, getReturnToQuery } from "./auth.ts"
+import { getPostAuthRedirect, getReturnToQuery, loginRedirect } from "./auth.ts"
 
 describe("getReturnToQuery", () => {
 	it("returns an object with returnTo for a valid relative path", () => {
@@ -65,6 +65,24 @@ describe("getReturnToQuery", () => {
 			"https://example.com/login?returnTo=" + encodeURIComponent("/history/game-123"),
 		)
 		expect(getReturnToQuery(url)).toEqual({ returnTo: "/history/game-123" })
+	})
+})
+
+describe("loginRedirect", () => {
+	it("sends a protected path back through returnTo", () => {
+		expect(loginRedirect(new URL("https://wordle.mcan.sh/stats"))).toBe(
+			`/login?returnTo=${encodeURIComponent("/stats")}`,
+		)
+	})
+
+	it("keeps the query string on the protected path", () => {
+		expect(loginRedirect(new URL("https://wordle.mcan.sh/history/game-1?cheat=true"))).toBe(
+			`/login?returnTo=${encodeURIComponent("/history/game-1?cheat=true")}`,
+		)
+	})
+
+	it("drops a protocol-relative path", () => {
+		expect(loginRedirect(new URL("https://wordle.mcan.sh//evil.com"))).toBe("/login")
 	})
 })
 

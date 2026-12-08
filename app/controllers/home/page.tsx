@@ -3,9 +3,11 @@ import type { Handle } from "remix/component"
 import { Document } from "#app/components/document.tsx"
 import { GuessForm } from "#app/components/form.tsx"
 import { GameOverModal } from "#app/components/game-over-modal.tsx"
+import { GameTitle } from "#app/components/game-title.tsx"
 import { Keyboard } from "#app/components/keyboard.tsx"
 import { TOTAL_GUESSES } from "#app/constants.ts"
 import type { GameBoard } from "#app/models/game.ts"
+import type { PlayerStats } from "#app/models/stats.ts"
 
 export function Page(
 	handle: Handle<{
@@ -14,25 +16,27 @@ export function Page(
 		showWord?: string
 		board: GameBoard
 		error?: string
+		stats: PlayerStats | null
 	}>,
 ) {
 	return () => {
-		let { showModal, showWord, board, error } = handle.props
+		let { showModal, showWord, board, error, stats } = handle.props
 		return (
 			<Document url={handle.props.url} head={<title>Remix Wordle</title>}>
-				{showModal ? (
+				{showModal && stats != null ? (
 					<GameOverModal
 						currentGuess={board.currentGuess}
 						guesses={board.guesses}
 						totalGuesses={TOTAL_GUESSES}
 						winner={board.status === "WON"}
 						word={board.word || ""}
+						stats={stats}
 					/>
 				) : null}
 
 				<div class="h-full" aria-hidden={showModal ? true : undefined}>
-					<header>
-						<h1 class="py-4 text-center text-4xl font-semibold">Remix Wordle</h1>
+					<header class="mx-auto w-full max-w-sm px-4">
+						<GameTitle href="stats" />
 						{!showModal && showWord ? (
 							<h2 class="mb-4 text-center text-sm text-gray-700">Your word is {showWord}</h2>
 						) : null}
