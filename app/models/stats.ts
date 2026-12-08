@@ -84,6 +84,16 @@ export function computeStreaks(games: Array<FinishedGame>, todayKey: string) {
 	return { currentStreak, maxStreak }
 }
 
+export function mostCommonGuesses(distribution: GuessDistribution): Array<number> {
+	let max = Math.max(...distribution)
+	if (max === 0) return []
+	let guesses: Array<number> = []
+	for (let index = 0; index < distribution.length; index += 1) {
+		if (distribution[index] === max) guesses.push(index + 1)
+	}
+	return guesses
+}
+
 export function latestWinningGuess(games: Array<FinishedGame>): number | null {
 	let latestKey = ""
 	let guessCount: number | null = null

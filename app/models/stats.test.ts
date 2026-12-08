@@ -2,7 +2,7 @@ import { expect } from "remix/assert"
 import { beforeEach, describe, it } from "remix/test"
 
 import { gameDay, gameDayKey, getTodayRange } from "#app/models/game.ts"
-import { computePlayerStats, loadPlayerStats } from "#app/models/stats.ts"
+import { computePlayerStats, loadPlayerStats, mostCommonGuesses } from "#app/models/stats.ts"
 import type { FinishedGame } from "#app/models/stats.ts"
 import { gameDb, resetDbMocks } from "#test/mocks/db.ts"
 
@@ -104,6 +104,31 @@ describe("computePlayerStats", () => {
 		expect(stats.played).toBe(2)
 		expect(stats.winPercent).toBe(50)
 		expect(stats.distribution).toEqual([0, 0, 1, 0, 0, 0])
+	})
+
+	it("names every bucket tied for the most wins, and none when every bucket is empty", () => {
+		expect(mostCommonGuesses([0, 0, 6, 8, 8, 14])).toEqual([6])
+		expect(mostCommonGuesses([0, 2, 0, 0, 2, 0])).toEqual([2, 5])
+		expect(mostCommonGuesses([1, 1, 1, 1, 1, 1])).toEqual([1, 2, 3, 4, 5, 6])
+		expect(mostCommonGuesses([0, 0, 0, 0, 0, 0])).toEqual([])
+	})
+
+	it("counts a won game with no placeable guess in the win percentage only", () => {
+		let stats = computePlayerStats(
+			[
+				finished("2026-05-01", true, 0),
+				finished("2026-05-02", true, 7),
+				finished("2026-05-03", true, 3),
+				finished("2026-05-04", false, 6),
+			],
+			"2026-05-04",
+			null,
+		)
+
+		expect(stats.played).toBe(4)
+		expect(stats.winPercent).toBe(75)
+		expect(stats.distribution).toEqual([0, 0, 1, 0, 0, 0])
+		expect(stats.distribution.reduce((sum, count) => sum + count, 0)).toBe(1)
 	})
 
 	it("returns zeros when the player has no finished games", () => {
