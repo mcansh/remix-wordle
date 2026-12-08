@@ -63,8 +63,8 @@ export function StatsPanel(handle: Handle<{ stats: PlayerStats }>) {
 										data-highlight={highlighted ? "true" : "false"}
 										class={
 											highlighted
-												? "flex h-5 items-center justify-end bg-green-500 px-1.5 font-bold text-white tabular-nums"
-												: "flex h-5 items-center justify-end bg-gray-400 px-1.5 font-bold text-white tabular-nums"
+												? "flex h-5 items-center justify-end bg-green-700 px-1.5 font-bold text-white tabular-nums"
+												: "flex h-5 items-center justify-end bg-gray-600 px-1.5 font-bold text-white tabular-nums"
 										}
 										style={{ width: `max(${BAR_MIN_WIDTH}, ${share}%)` }}
 									>
