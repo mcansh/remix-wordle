@@ -7,22 +7,32 @@ import { db, redis } from "#app/utils/db.ts"
 import { resetDbMocks } from "#test/mocks/db.ts"
 
 const WORDS = ["baker", "candy", "delta", "eagle", "fable", "grape", "happy", "honey"]
+const userIds: Array<string> = []
+
+redis.disconnect()
 
 afterAll(async () => {
-	await db.$disconnect()
-	redis.disconnect()
+	try {
+		if (process.env.WORDLE_POSTGRES_TEST === "1") {
+			await db.user.deleteMany({ where: { id: { in: userIds } } })
+		}
+	} finally {
+		await db.$disconnect()
+	}
 })
 
 async function createUser() {
 	let id = crypto.randomUUID()
 
-	return db.user.create({
+	let user = await db.user.create({
 		data: {
 			username: `race-${id}`,
 			email: `race-${id}@example.test`,
 			password: "test-password",
 		},
 	})
+	userIds.push(user.id)
+	return user
 }
 
 it("concurrent guesses cannot exceed six or replace a win with in progress", async () => {
@@ -44,10 +54,11 @@ it("concurrent guesses cannot exceed six or replace a win with in progress", asy
 		include: { guesses: true },
 	})
 
-	expect(stored.guesses.length).toBeLessThanOrEqual(6)
-	expect(results.filter((result) => result.isOk()).length).toBeLessThanOrEqual(6)
+	expect(stored.guesses).toHaveLength(6)
+	expect(stored.status).toBe(GameStatus.COMPLETE)
+	expect(results.filter((result) => result.isOk())).toHaveLength(6)
 
-	let won = await db.game.update({
+	await db.game.update({
 		where: { id: stored.id },
 		data: {
 			status: GameStatus.EMPTY,
@@ -55,26 +66,15 @@ it("concurrent guesses cannot exceed six or replace a win with in progress", asy
 		},
 	})
 
-	void won
 	let raced = await Promise.all([createGuess(user.id, "apple"), createGuess(user.id, "baker")])
 	let finished = await db.game.findUniqueOrThrow({
 		where: { id: stored.id },
 		include: { guesses: true },
 	})
-	let guessedApple = finished.guesses.some((guess) => guess.guess === "apple")
-
-	expect(finished.guesses.length).toBeLessThanOrEqual(6)
+	expect(raced[0]?.isOk()).toBe(true)
+	expect(finished.guesses.some((guess) => guess.guess === "apple")).toBe(true)
 	expect(raced.filter((result) => result.isOk()).length).toBe(finished.guesses.length)
-
-	if (guessedApple) {
-		expect(finished.status).toBe(GameStatus.WON)
-	} else if (finished.guesses.length >= 6) {
-		expect(finished.status).toBe(GameStatus.COMPLETE)
-	} else if (finished.guesses.length === 0) {
-		expect(finished.status).toBe(GameStatus.EMPTY)
-	} else {
-		expect(finished.status).toBe(GameStatus.IN_PROGRESS)
-	}
+	expect(finished.status).toBe(GameStatus.WON)
 })
 
 it("concurrent callers share one game for the user and day", async () => {
