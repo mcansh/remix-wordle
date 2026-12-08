@@ -28,6 +28,7 @@ export type GameMinAggregateOutputType = {
   id: string | null
   createdAt: Date | null
   updatedAt: Date | null
+  day: Date | null
   userId: string | null
   word: string | null
   status: $Enums.GameStatus | null
@@ -37,6 +38,7 @@ export type GameMaxAggregateOutputType = {
   id: string | null
   createdAt: Date | null
   updatedAt: Date | null
+  day: Date | null
   userId: string | null
   word: string | null
   status: $Enums.GameStatus | null
@@ -46,6 +48,7 @@ export type GameCountAggregateOutputType = {
   id: number
   createdAt: number
   updatedAt: number
+  day: number
   userId: number
   word: number
   status: number
@@ -57,6 +60,7 @@ export type GameMinAggregateInputType = {
   id?: true
   createdAt?: true
   updatedAt?: true
+  day?: true
   userId?: true
   word?: true
   status?: true
@@ -66,6 +70,7 @@ export type GameMaxAggregateInputType = {
   id?: true
   createdAt?: true
   updatedAt?: true
+  day?: true
   userId?: true
   word?: true
   status?: true
@@ -75,6 +80,7 @@ export type GameCountAggregateInputType = {
   id?: true
   createdAt?: true
   updatedAt?: true
+  day?: true
   userId?: true
   word?: true
   status?: true
@@ -157,6 +163,7 @@ export type GameGroupByOutputType = {
   id: string
   createdAt: Date
   updatedAt: Date
+  day: Date
   userId: string
   word: string
   status: $Enums.GameStatus
@@ -187,6 +194,7 @@ export type GameWhereInput = {
   id?: Prisma.StringFilter<"Game"> | string
   createdAt?: Prisma.DateTimeFilter<"Game"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Game"> | Date | string
+  day?: Prisma.DateTimeFilter<"Game"> | Date | string
   userId?: Prisma.StringFilter<"Game"> | string
   word?: Prisma.StringFilter<"Game"> | string
   status?: Prisma.EnumGameStatusFilter<"Game"> | $Enums.GameStatus
@@ -198,6 +206,7 @@ export type GameOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  day?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   word?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -207,22 +216,25 @@ export type GameOrderByWithRelationInput = {
 
 export type GameWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  userId_day?: Prisma.GameUserIdDayCompoundUniqueInput
   AND?: Prisma.GameWhereInput | Prisma.GameWhereInput[]
   OR?: Prisma.GameWhereInput[]
   NOT?: Prisma.GameWhereInput | Prisma.GameWhereInput[]
   createdAt?: Prisma.DateTimeFilter<"Game"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Game"> | Date | string
+  day?: Prisma.DateTimeFilter<"Game"> | Date | string
   userId?: Prisma.StringFilter<"Game"> | string
   word?: Prisma.StringFilter<"Game"> | string
   status?: Prisma.EnumGameStatusFilter<"Game"> | $Enums.GameStatus
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   guesses?: Prisma.GuessListRelationFilter
-}, "id">
+}, "id" | "userId_day">
 
 export type GameOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  day?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   word?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -238,6 +250,7 @@ export type GameScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"Game"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Game"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Game"> | Date | string
+  day?: Prisma.DateTimeWithAggregatesFilter<"Game"> | Date | string
   userId?: Prisma.StringWithAggregatesFilter<"Game"> | string
   word?: Prisma.StringWithAggregatesFilter<"Game"> | string
   status?: Prisma.EnumGameStatusWithAggregatesFilter<"Game"> | $Enums.GameStatus
@@ -247,6 +260,7 @@ export type GameCreateInput = {
   id?: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  day?: Date | string
   word: string
   status: $Enums.GameStatus
   user: Prisma.UserCreateNestedOneWithoutGamesInput
@@ -257,6 +271,7 @@ export type GameUncheckedCreateInput = {
   id?: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  day?: Date | string
   userId: string
   word: string
   status: $Enums.GameStatus
@@ -267,6 +282,7 @@ export type GameUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  day?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   word?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumGameStatusFieldUpdateOperationsInput | $Enums.GameStatus
   user?: Prisma.UserUpdateOneRequiredWithoutGamesNestedInput
@@ -277,6 +293,7 @@ export type GameUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  day?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   word?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumGameStatusFieldUpdateOperationsInput | $Enums.GameStatus
@@ -287,6 +304,7 @@ export type GameCreateManyInput = {
   id?: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  day?: Date | string
   userId: string
   word: string
   status: $Enums.GameStatus
@@ -296,6 +314,7 @@ export type GameUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  day?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   word?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumGameStatusFieldUpdateOperationsInput | $Enums.GameStatus
 }
@@ -304,6 +323,7 @@ export type GameUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  day?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   word?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumGameStatusFieldUpdateOperationsInput | $Enums.GameStatus
@@ -319,10 +339,16 @@ export type GameOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
+export type GameUserIdDayCompoundUniqueInput = {
+  userId: string
+  day: Date | string
+}
+
 export type GameCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  day?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   word?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -332,6 +358,7 @@ export type GameMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  day?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   word?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -341,6 +368,7 @@ export type GameMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  day?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   word?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -415,6 +443,7 @@ export type GameCreateWithoutUserInput = {
   id?: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  day?: Date | string
   word: string
   status: $Enums.GameStatus
   guesses?: Prisma.GuessCreateNestedManyWithoutGameInput
@@ -424,6 +453,7 @@ export type GameUncheckedCreateWithoutUserInput = {
   id?: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  day?: Date | string
   word: string
   status: $Enums.GameStatus
   guesses?: Prisma.GuessUncheckedCreateNestedManyWithoutGameInput
@@ -462,6 +492,7 @@ export type GameScalarWhereInput = {
   id?: Prisma.StringFilter<"Game"> | string
   createdAt?: Prisma.DateTimeFilter<"Game"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Game"> | Date | string
+  day?: Prisma.DateTimeFilter<"Game"> | Date | string
   userId?: Prisma.StringFilter<"Game"> | string
   word?: Prisma.StringFilter<"Game"> | string
   status?: Prisma.EnumGameStatusFilter<"Game"> | $Enums.GameStatus
@@ -471,6 +502,7 @@ export type GameCreateWithoutGuessesInput = {
   id?: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  day?: Date | string
   word: string
   status: $Enums.GameStatus
   user: Prisma.UserCreateNestedOneWithoutGamesInput
@@ -480,6 +512,7 @@ export type GameUncheckedCreateWithoutGuessesInput = {
   id?: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  day?: Date | string
   userId: string
   word: string
   status: $Enums.GameStatus
@@ -505,6 +538,7 @@ export type GameUpdateWithoutGuessesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  day?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   word?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumGameStatusFieldUpdateOperationsInput | $Enums.GameStatus
   user?: Prisma.UserUpdateOneRequiredWithoutGamesNestedInput
@@ -514,6 +548,7 @@ export type GameUncheckedUpdateWithoutGuessesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  day?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   word?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumGameStatusFieldUpdateOperationsInput | $Enums.GameStatus
@@ -523,6 +558,7 @@ export type GameCreateManyUserInput = {
   id?: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  day?: Date | string
   word: string
   status: $Enums.GameStatus
 }
@@ -531,6 +567,7 @@ export type GameUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  day?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   word?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumGameStatusFieldUpdateOperationsInput | $Enums.GameStatus
   guesses?: Prisma.GuessUpdateManyWithoutGameNestedInput
@@ -540,6 +577,7 @@ export type GameUncheckedUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  day?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   word?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumGameStatusFieldUpdateOperationsInput | $Enums.GameStatus
   guesses?: Prisma.GuessUncheckedUpdateManyWithoutGameNestedInput
@@ -549,6 +587,7 @@ export type GameUncheckedUpdateManyWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  day?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   word?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumGameStatusFieldUpdateOperationsInput | $Enums.GameStatus
 }
@@ -588,6 +627,7 @@ export type GameSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   id?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  day?: boolean
   userId?: boolean
   word?: boolean
   status?: boolean
@@ -600,6 +640,7 @@ export type GameSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   id?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  day?: boolean
   userId?: boolean
   word?: boolean
   status?: boolean
@@ -610,6 +651,7 @@ export type GameSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   id?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  day?: boolean
   userId?: boolean
   word?: boolean
   status?: boolean
@@ -620,12 +662,13 @@ export type GameSelectScalar = {
   id?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  day?: boolean
   userId?: boolean
   word?: boolean
   status?: boolean
 }
 
-export type GameOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "createdAt" | "updatedAt" | "userId" | "word" | "status", ExtArgs["result"]["game"]>
+export type GameOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "createdAt" | "updatedAt" | "day" | "userId" | "word" | "status", ExtArgs["result"]["game"]>
 export type GameInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   guesses?: boolean | Prisma.Game$guessesArgs<ExtArgs>
@@ -648,6 +691,7 @@ export type $GamePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     id: string
     createdAt: Date
     updatedAt: Date
+    day: Date
     userId: string
     word: string
     status: $Enums.GameStatus
@@ -1079,6 +1123,7 @@ export interface GameFieldRefs {
   readonly id: Prisma.FieldRef<"Game", 'String'>
   readonly createdAt: Prisma.FieldRef<"Game", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Game", 'DateTime'>
+  readonly day: Prisma.FieldRef<"Game", 'DateTime'>
   readonly userId: Prisma.FieldRef<"Game", 'String'>
   readonly word: Prisma.FieldRef<"Game", 'String'>
   readonly status: Prisma.FieldRef<"Game", 'GameStatus'>

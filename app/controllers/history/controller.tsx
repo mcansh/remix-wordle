@@ -3,7 +3,7 @@ import type { Controller } from "remix/router"
 
 import { GameStatus } from "#app/generated/prisma/client.ts"
 import { getReturnToQuery, requireAuth } from "#app/middleware/auth.ts"
-import { getGameById, getTodayRange, isGameComplete } from "#app/models/game.ts"
+import { gameDay, getGameById, isGameComplete } from "#app/models/game.ts"
 import { loadPlayerStats } from "#app/models/stats.ts"
 import { routes } from "#app/routes.ts"
 import { db } from "#app/utils/db.ts"
@@ -34,11 +34,11 @@ export const history = {
 				select: HISTORICAL_GAME_SELECT,
 			})
 
-			let { start, end } = getTodayRange(new Date())
+			let today = gameDay(new Date())
 
 			let formattedGames = games.map((game) => {
 				let historicalGame = createHistoricalGameListItem(game)
-				let isTodaysGame = game.createdAt >= start && game.createdAt <= end
+				let isTodaysGame = game.day.getTime() === today.getTime()
 				if (isTodaysGame && !isGameComplete(game.status)) {
 					return { ...historicalGame, word: "" }
 				}

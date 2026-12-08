@@ -25,7 +25,7 @@ export async function resolve(specifier, context, nextResolve) {
 		throw error
 	}
 
-	if (resolved.url.includes("/app/utils/db.ts")) {
+	if (resolved.url.includes("/app/utils/db.ts") && process.env.WORDLE_POSTGRES_TEST !== "1") {
 		return { url: dbMock, shortCircuit: true }
 	}
 

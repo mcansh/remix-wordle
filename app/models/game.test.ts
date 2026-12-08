@@ -6,7 +6,7 @@ import { GameStatus, Prisma } from "#app/generated/prisma/client.ts"
 import { assertErr, assertOk } from "#test/helpers.ts"
 import { gameDb, resetDbMocks } from "#test/mocks/db.ts"
 
-import { createGuess, createGuessErrorMessage, getGameById } from "./game.ts"
+import { createGuess, createGuessErrorMessage, getGameById, getTodaysGame } from "./game.ts"
 import type { FullGame } from "./game.ts"
 
 function buildGame(overrides: Partial<FullGame> = {}) {
@@ -14,6 +14,7 @@ function buildGame(overrides: Partial<FullGame> = {}) {
 		id: "game-1",
 		createdAt: new Date("2026-05-08T00:00:00.000Z"),
 		updatedAt: new Date("2026-05-08T00:00:00.000Z"),
+		day: new Date("2026-05-08T00:00:00.000Z"),
 		userId: "user-1",
 		guesses: [],
 		status: GameStatus.IN_PROGRESS,
@@ -22,10 +23,41 @@ function buildGame(overrides: Partial<FullGame> = {}) {
 	}
 }
 
+describe("getTodaysGame", () => {
+	it("uses the same day for lookup, creation and conflict recovery across UTC midnight", async (t) => {
+		resetDbMocks()
+		let day = new Date("2026-05-08T00:00:00.000Z")
+		let nextDay = new Date("2026-05-09T00:00:00.000Z")
+		let currentDay = day
+		let winner = buildGame({ day })
+		t.mock.method(Date, "UTC", () => currentDay.getTime())
+		gameDb.findUnique.mock.mockImplementation(async () => {
+			if (currentDay.getTime() === day.getTime()) {
+				currentDay = nextDay
+				return null
+			}
+			return winner
+		})
+		gameDb.create.mock.mockImplementation(async () => {
+			throw new Prisma.PrismaClientKnownRequestError("duplicate", {
+				code: "P2002",
+				clientVersion: "test",
+			})
+		})
+
+		expect(await getTodaysGame(winner.userId)).toBe(winner)
+		expect(gameDb.create.mock.calls[0]?.arguments[0]?.data.day).toEqual(day)
+		expect(gameDb.findUnique.mock.calls.map((call) => call.arguments[0]?.where)).toEqual([
+			{ userId_day: { userId: winner.userId, day } },
+			{ userId_day: { userId: winner.userId, day } },
+		])
+	})
+})
+
 describe("createGuess", () => {
 	beforeEach(() => {
 		resetDbMocks()
-		gameDb.findFirst.mock.mockImplementation(async () => buildGame())
+		gameDb.findUnique.mock.mockImplementation(async () => buildGame())
 	})
 
 	it("returns GuessLengthError for non-5-letter guesses", async () => {
@@ -79,7 +111,9 @@ describe("createGuess", () => {
 	})
 
 	it("returns GameAlreadyCompleteError when the game is complete", async () => {
-		gameDb.findFirst.mock.mockImplementation(async () => buildGame({ status: GameStatus.COMPLETE }))
+		gameDb.findUnique.mock.mockImplementation(async () =>
+			buildGame({ status: GameStatus.COMPLETE }),
+		)
 
 		let result = await createGuess("user-1", "apple")
 
@@ -90,7 +124,7 @@ describe("createGuess", () => {
 	})
 
 	it("returns ok and marks game won when guess matches word", async () => {
-		gameDb.findFirst.mock.mockImplementation(async () => buildGame({ word: "apple", guesses: [] }))
+		gameDb.findUnique.mock.mockImplementation(async () => buildGame({ word: "apple", guesses: [] }))
 		gameDb.update.mock.mockImplementation(async () => undefined)
 
 		let result = await createGuess("user-1", "apple")
@@ -100,7 +134,7 @@ describe("createGuess", () => {
 	})
 
 	it("returns ok and marks game in progress for non-final miss", async () => {
-		gameDb.findFirst.mock.mockImplementation(async () =>
+		gameDb.findUnique.mock.mockImplementation(async () =>
 			buildGame({ word: "apple", guesses: [{ guess: "baker" }] }),
 		)
 		gameDb.update.mock.mockImplementation(async () => undefined)
@@ -112,7 +146,7 @@ describe("createGuess", () => {
 	})
 
 	it("returns ok and marks game complete on final non-winning guess", async () => {
-		gameDb.findFirst.mock.mockImplementation(async () =>
+		gameDb.findUnique.mock.mockImplementation(async () =>
 			buildGame({
 				word: "apple",
 				guesses: [
