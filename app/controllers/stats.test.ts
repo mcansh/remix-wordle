@@ -80,12 +80,107 @@ describe("player stats", () => {
 		let html = await response.text()
 		assertContains(html, "Statistics")
 		assertContains(html, "Played")
-		assertContains(html, "Win %")
+		assertContains(html, "Win rate")
 		assertContains(html, "Current streak")
 		assertContains(html, "Max streak")
 		assertContains(html, "Guess distribution")
+		assertContains(html, "You win")
+		assertContains(html, "100%")
+		assertContains(html, "most often on guess")
 		assertContains(html, ">1<")
+		assertContains(html, 'data-guess="1" data-heat="3" data-highlight="true"')
+		assertContains(html, '<span class="sr-only">1 guess, 1 win. Latest win</span>')
+		assertContains(html, "Play")
+		assertContains(html, "Game history")
+		assertContains(html, "Fewer")
+		assertContains(html, ">Latest win</span>")
+		assertNotContains(html, "Win %")
+		assertNotContains(html, 'role="meter"')
+		assertNotContains(html, "<meter")
 		assertNotContains(html, "How to play")
+	})
+
+	it("describes a new player and a player with no wins", async () => {
+		let sessionCookie = await loginAsTestUser()
+		let fresh = await router.fetch(
+			requestWithSession("https://wordle.mcan.sh/stats", sessionCookie),
+		)
+		let freshHtml = await fresh.text()
+		assertContains(freshHtml, "You have not played a game yet.")
+		assertNotContains(freshHtml, "most often")
+		assertNotContains(freshHtml, 'data-highlight="true"')
+
+		await gameDb.create({
+			data: {
+				userId: "user-test",
+				word: "apple",
+				status: "COMPLETE",
+				guesses: [
+					{ guess: "crane" },
+					{ guess: "slate" },
+					{ guess: "proud" },
+					{ guess: "baker" },
+					{ guess: "other" },
+					{ guess: "wordy" },
+				],
+			},
+		})
+
+		let response = await router.fetch(
+			requestWithSession("https://wordle.mcan.sh/stats", sessionCookie),
+		)
+		let html = await response.text()
+		assertContains(html, "You win")
+		assertContains(html, "0%")
+		assertNotContains(html, "most often")
+		assertContains(html, '<span class="sr-only">1 guess, 0 wins</span>')
+		assertContains(html, 'data-heat="0"')
+	})
+
+	it("names every guess tied for the most wins", async () => {
+		let yesterday = new Date()
+		yesterday.setDate(yesterday.getDate() - 1)
+		yesterday.setHours(12, 0, 0, 0)
+		for (let word of ["apple", "baker"]) {
+			await gameDb.create({
+				data: {
+					userId: "user-test",
+					word,
+					status: "WON",
+					createdAt: yesterday,
+					guesses: [{ guess: "crane" }, { guess: word }],
+				},
+			})
+		}
+		for (let word of ["crane", "slate"]) {
+			await gameDb.create({
+				data: {
+					userId: "user-test",
+					word,
+					status: "WON",
+					createdAt: yesterday,
+					guesses: [
+						{ guess: "apple" },
+						{ guess: "baker" },
+						{ guess: "other" },
+						{ guess: "proud" },
+						{ guess: word },
+					],
+				},
+			})
+		}
+		await gameDb.create({
+			data: { userId: "user-test", word: "wordy", status: "WON", guesses: [] },
+		})
+
+		let sessionCookie = await loginAsTestUser()
+		let response = await router.fetch(
+			requestWithSession("https://wordle.mcan.sh/stats", sessionCookie),
+		)
+		let html = await response.text()
+		assertContains(html, "most often on guesses")
+		assertContains(html, ">2</b> and <b")
+		assertContains(html, ">5</b> among the wins shown below.")
 	})
 
 	it("highlights the winning guess row in the game-over modal", async () => {
@@ -102,11 +197,48 @@ describe("player stats", () => {
 		let html = await response.text()
 
 		assertContains(html, "Statistics")
-		assertContains(html, 'data-guess="2"')
-		assertContains(html, 'data-highlight="true"')
-		assertContains(html, 'aria-label="2 guesses"')
-		assertContains(html, "This game")
+		assertContains(html, 'data-guess="2" data-heat="3" data-highlight="true"')
+		assertContains(html, '<span class="sr-only">2 guesses, 1 win. This game</span>')
+		assertContains(html, ">This game</span>")
 		assertContains(html, "The word was")
 		assertContains(html, "apple")
+	})
+
+	it("distinguishes a selected historical win from the latest win", async () => {
+		let yesterday = new Date()
+		yesterday.setDate(yesterday.getDate() - 1)
+		let olderGame = await gameDb.create({
+			data: {
+				userId: "user-test",
+				word: "apple",
+				status: "WON",
+				createdAt: yesterday,
+				guesses: [{ guess: "crane" }, { guess: "apple" }],
+			},
+		})
+		await gameDb.create({
+			data: {
+				userId: "user-test",
+				word: "slate",
+				status: "WON",
+				guesses: [{ guess: "crane" }, { guess: "apple" }, { guess: "slate" }],
+			},
+		})
+
+		let sessionCookie = await loginAsTestUser()
+		let origin = "https://wordle.mcan.sh"
+		let olderGameUrl = new URL(routes.history.game.href({ id: olderGame.id }), origin)
+		let history = await router.fetch(requestWithSession(olderGameUrl.toString(), sessionCookie))
+		let historyHtml = await history.text()
+		assertContains(historyHtml, '<span class="sr-only">2 guesses, 1 win. This game</span>')
+		assertContains(historyHtml, ">This game</span>")
+		assertNotContains(historyHtml, "Latest win")
+
+		let stats = await router.fetch(
+			requestWithSession(new URL(routes.stats.href(), origin).href, sessionCookie),
+		)
+		let statsHtml = await stats.text()
+		assertContains(statsHtml, '<span class="sr-only">3 guesses, 1 win. Latest win</span>')
+		assertContains(statsHtml, ">Latest win</span>")
 	})
 })

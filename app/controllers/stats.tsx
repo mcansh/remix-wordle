@@ -22,8 +22,8 @@ function StatsPage(handle: Handle<{ url: URL; stats: PlayerStats }>) {
 					</header>
 					<main>
 						<StatsPanel stats={stats} />
-						<p class="mt-6 text-center text-sm">
-							<a class="text-indigo-600" href={routes.history.index.href()}>
+						<p class="mt-7 text-center text-sm">
+							<a class="font-medium text-indigo-600" href={routes.history.index.href()}>
 								Game history
 							</a>
 						</p>
@@ -42,7 +42,7 @@ export const stats = {
 			return redirect(loginRedirect(context.url))
 		}
 
-		let summary = await loadPlayerStats(auth.identity.user.id, new Date(), null)
+		let summary = await loadPlayerStats(auth.identity.user.id, new Date())
 		return render(<StatsPage url={context.url} stats={summary} />)
 	},
 } satisfies Action<typeof routes.stats>

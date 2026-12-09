@@ -84,6 +84,29 @@ export function computeStreaks(games: Array<FinishedGame>, todayKey: string) {
 	return { currentStreak, maxStreak }
 }
 
+export function mostCommonGuesses(distribution: GuessDistribution): Array<number> {
+	let max = Math.max(...distribution)
+	if (max === 0) return []
+	let guesses: Array<number> = []
+	for (let index = 0; index < distribution.length; index += 1) {
+		if (distribution[index] === max) guesses.push(index + 1)
+	}
+	return guesses
+}
+
+export function latestWinningGuess(games: Array<FinishedGame>): number | null {
+	let latestKey = ""
+	let guessCount: number | null = null
+	for (let game of games) {
+		if (!game.won) continue
+		if (guessCount == null || game.dayKey >= latestKey) {
+			latestKey = game.dayKey
+			guessCount = game.guessCount
+		}
+	}
+	return guessCount
+}
+
 export function computePlayerStats(
 	games: Array<FinishedGame>,
 	todayKey: string,
@@ -118,7 +141,7 @@ export function computePlayerStats(
 export async function loadPlayerStats(
 	userId: User["id"],
 	now: Date,
-	highlightGuess: number | null,
+	highlightGuess?: number | null,
 ) {
 	let games = await db.game.findMany({
 		where: { userId },
@@ -139,5 +162,6 @@ export async function loadPlayerStats(
 		})
 	}
 
-	return computePlayerStats(finished, gameDayKey(now), highlightGuess)
+	let highlight = highlightGuess === undefined ? latestWinningGuess(finished) : highlightGuess
+	return computePlayerStats(finished, gameDayKey(now), highlight)
 }
