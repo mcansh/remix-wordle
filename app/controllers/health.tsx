@@ -5,19 +5,9 @@ import { db } from "#app/utils/db.ts"
 
 export const health = {
 	middleware: [],
-	async handler({ headers }) {
-		let host = headers.get("X-Forwarded-Host") ?? headers.get("Host")
-
+	async handler() {
 		try {
-			let url = new URL("/", `http://${host}`)
-			// if we can connect to the database and make a simple query
-			// and make a HEAD request to ourselves, then we're good.
-			await Promise.all([
-				db.user.count(),
-				fetch(url.toString(), { method: "HEAD" }).then((r) => {
-					if (!r.ok) return Promise.reject(r)
-				}),
-			])
+			await db.user.count()
 			return new Response("OK")
 		} catch (error: unknown) {
 			console.log("healthcheck ❌", { error })
