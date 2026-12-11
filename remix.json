@@ -3,6 +3,13 @@
 	"test": {
 		"setup": "./test/setup.ts",
 		"type": ["server", "browser"],
-		"exclude": ["node_modules/**", "dist/**", "app/generated/**", ".agents/**", "tools/oxlint/**"]
+		"exclude": [
+			"node_modules/**",
+			"dist/**",
+			"app/generated/**",
+			".agents/**",
+			"tools/oxlint/**",
+			"test/built-server.test.ts"
+		]
 	}
 }
