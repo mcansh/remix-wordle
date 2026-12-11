@@ -172,8 +172,9 @@ async function stopServer(proc: ChildProcess) {
 	await waitForExit(proc, stopTimeoutMs)
 }
 
-async function fetchPath(pathname: string) {
+async function fetchPath(pathname: string, method = "GET") {
 	return fetch(new URL(pathname, baseUrl), {
+		method,
 		headers: { connection: "close" },
 		signal: AbortSignal.timeout(requestTimeoutMs),
 	})
@@ -227,6 +228,7 @@ describe("built server", () => {
 		let scriptSrc = directives.get("script-src") ?? []
 		expect(scriptSrc).toContain("'self'")
 		expect(directives.get("connect-src")).toEqual(["'self'"])
+		expect(directives.get("style-src")).toEqual(["'self'"])
 
 		let nonceToken = scriptSrc.find((value) => value.startsWith("'nonce-") && value.endsWith("'"))
 		expect(nonceToken).toBeDefined()
@@ -266,6 +268,11 @@ describe("built server", () => {
 		expect(js.status).toBe(200)
 		expect(js.headers.get("content-type") ?? "").toMatch(/javascript/)
 		expect(js.headers.get("cache-control")).toBe("public, max-age=3600")
+	})
+
+	it("answers HEAD / with 200", async () => {
+		let response = await fetchPath("/", "HEAD")
+		expect(response.status).toBe(200)
 	})
 
 	it("returns ERROR from /health without a database", { timeout: 8_000 }, async () => {
