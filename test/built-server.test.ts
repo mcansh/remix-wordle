@@ -8,9 +8,11 @@ import { after, before, describe, it } from "remix/test"
 
 const browserScriptPattern = /^\/assets\/entry\.browser-[A-Za-z0-9_-]+\.js$/
 const stylesheetPattern = /^\/assets\/entry-[A-Za-z0-9_-]+\.css$/
+const buildTimeoutMs = 160_000
 const readyTimeoutMs = 10_000
 const requestTimeoutMs = 5_000
 const stopTimeoutMs = 5_000
+const setupTimeoutMs = buildTimeoutMs + readyTimeoutMs + 10_000
 
 let child: ChildProcess | undefined
 let baseUrl = ""
@@ -106,6 +108,7 @@ function buildProductionServer() {
 	execSync("pnpm build", {
 		env: productionEnv(),
 		stdio: ["ignore", "ignore", "inherit"],
+		timeout: buildTimeoutMs,
 	})
 }
 
@@ -210,7 +213,7 @@ describe("built server", () => {
 				throw error
 			}
 		},
-		{ timeout: 180_000 },
+		{ timeout: setupTimeoutMs },
 	)
 
 	after(
