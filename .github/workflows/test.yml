@@ -141,6 +141,3 @@ jobs:
 
       - name: 🛠️ Build
         run: pnpm build
-
-      - name: 🧪 Built server smoke
-        run: pnpm test:built

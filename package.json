@@ -17,7 +17,6 @@
 		"preview": "vite preview",
 		"start": "node ./server.ts",
 		"test": "NODE_OPTIONS=\"${NODE_OPTIONS:+$NODE_OPTIONS }--import ./test/register-node-hooks.mjs\" remix test",
-		"test:built": "remix test --type server --glob.exclude 'node_modules/**' --glob.exclude 'dist/**' --glob.exclude 'app/generated/**' --glob.exclude '.agents/**' --glob.exclude 'tools/oxlint/**' test/built-server.test.ts",
 		"test:e2e": "NODE_OPTIONS=\"${NODE_OPTIONS:+$NODE_OPTIONS }--import ./test/register-node-hooks.mjs\" remix test --type e2e --project chromium",
 		"typecheck": "tsc --noEmit"
 	},

@@ -1,13 +1,11 @@
-import { spawn } from "node:child_process"
+import { execSync, spawn } from "node:child_process"
 import type { ChildProcess } from "node:child_process"
-import { existsSync } from "node:fs"
 import { createServer } from "node:net"
 import path from "node:path"
 
 import { expect } from "remix/assert"
 import { after, before, describe, it } from "remix/test"
 
-const ssrEntry = path.join(process.cwd(), "dist", "ssr", "index.js")
 const browserScriptPattern = /^\/assets\/entry\.browser-[A-Za-z0-9_-]+\.js$/
 const stylesheetPattern = /^\/assets\/entry-[A-Za-z0-9_-]+\.css$/
 const readyTimeoutMs = 10_000
@@ -88,15 +86,27 @@ async function ephemeralPort() {
 	throw new Error("Could not reserve an ephemeral port other than 44100")
 }
 
-function childEnv(port: number): NodeJS.ProcessEnv {
+function productionEnv(): NodeJS.ProcessEnv {
 	let env: NodeJS.ProcessEnv = { ...process.env }
 	delete env.NODE_OPTIONS
 	env.NODE_ENV = "production"
+	return env
+}
+
+function childEnv(port: number): NodeJS.ProcessEnv {
+	let env = productionEnv()
 	env.DATABASE_URL = "postgresql://postgres:password@127.0.0.1:1/remix_wordle_test"
 	env.REDIS_URL = "redis://127.0.0.1:1"
 	env.PORT = String(port)
 	env.SESSION_SECRET = "thisisaverysecuresecret1234567890"
 	return env
+}
+
+function buildProductionServer() {
+	execSync("pnpm build", {
+		env: productionEnv(),
+		stdio: ["ignore", "ignore", "inherit"],
+	})
 }
 
 function startDraining(proc: ChildProcess) {
@@ -183,9 +193,7 @@ async function fetchPath(pathname: string, method = "GET") {
 describe("built server", () => {
 	before(
 		async () => {
-			if (!existsSync(ssrEntry)) {
-				throw new Error("dist/ssr/index.js is missing. Run pnpm build before pnpm test:built.")
-			}
+			buildProductionServer()
 
 			let port = await ephemeralPort()
 			baseUrl = `http://127.0.0.1:${port}`
@@ -202,7 +210,7 @@ describe("built server", () => {
 				throw error
 			}
 		},
-		{ timeout: 20_000 },
+		{ timeout: 180_000 },
 	)
 
 	after(

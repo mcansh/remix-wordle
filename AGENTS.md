@@ -9,7 +9,6 @@ pnpm build
 pnpm preview
 pnpm start
 pnpm test
-pnpm test:built
 pnpm test:e2e
 pnpm typecheck
 pnpm format
@@ -19,9 +18,7 @@ pnpm check
 
 `pnpm check` is `oxfmt --check && oxlint && tsc --noEmit`. `pnpm lint` is `oxlint --fix`. `pnpm format` is `oxfmt`. Do not use `vp check`, `vp fmt`, `vp lint`, `vp test`, or `vp build`. This repo no longer uses Vite+ for those jobs.
 
-`pnpm test` runs `remix test` with Node custom hooks that remap `#app/utils/db.ts`, `bcryptjs`, and Vite asset suffixes (`.css`, `.svg`, `?url`, `?assets=`).
-
-`pnpm test:built` runs the built-server smoke file with `remix test` and requires `pnpm build` first. CI's build job does both.
+`pnpm test` runs `remix test` with Node custom hooks that remap `#app/utils/db.ts`, `bcryptjs`, and Vite asset suffixes (`.css`, `.svg`, `?url`, `?assets=`). `test/built-server.test.ts` runs `pnpm build` with `NODE_ENV=production` before it starts `node ./server.ts`.
 
 ## Remix and Pitlane
 
