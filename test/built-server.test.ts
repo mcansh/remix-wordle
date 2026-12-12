@@ -1,4 +1,4 @@
-import { execSync, spawn } from "node:child_process"
+import { spawn } from "node:child_process"
 import type { ChildProcess } from "node:child_process"
 import { createServer } from "node:net"
 import path from "node:path"
@@ -104,11 +104,52 @@ function childEnv(port: number): NodeJS.ProcessEnv {
 	return env
 }
 
+function stopBuildTree(pid: number | undefined) {
+	if (pid == null) return
+	try {
+		process.kill(-pid, "SIGKILL")
+	} catch (error) {
+		let code = error instanceof Error && "code" in error ? error.code : undefined
+		if (code !== "ESRCH") throw error
+	}
+}
+
 function buildProductionServer() {
-	execSync("pnpm build", {
-		env: productionEnv(),
-		stdio: ["ignore", "ignore", "inherit"],
-		timeout: buildTimeoutMs,
+	return new Promise<void>((resolve, reject) => {
+		let proc = spawn("pnpm", ["build"], {
+			env: productionEnv(),
+			stdio: ["ignore", "ignore", "inherit"],
+			detached: true,
+		})
+		let settled = false
+		let timedOut = false
+		let timer = setTimeout(() => {
+			timedOut = true
+			stopBuildTree(proc.pid)
+			finish(new Error(`pnpm build timed out after ${buildTimeoutMs}ms`))
+		}, buildTimeoutMs)
+
+		function finish(error?: Error) {
+			if (settled) return
+			settled = true
+			clearTimeout(timer)
+			if (error) reject(error)
+			else resolve()
+		}
+
+		proc.once("error", finish)
+		proc.once("exit", (code, signal) => {
+			if (timedOut) {
+				finish(new Error(`pnpm build timed out after ${buildTimeoutMs}ms`))
+				return
+			}
+			if (code === 0) {
+				finish()
+				return
+			}
+			stopBuildTree(proc.pid)
+			finish(new Error(`pnpm build exited ${code ?? signal}`))
+		})
 	})
 }
 
@@ -196,7 +237,7 @@ async function fetchPath(pathname: string, method = "GET") {
 describe("built server", () => {
 	before(
 		async () => {
-			buildProductionServer()
+			await buildProductionServer()
 
 			let port = await ephemeralPort()
 			baseUrl = `http://127.0.0.1:${port}`
