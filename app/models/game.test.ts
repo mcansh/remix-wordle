@@ -3,10 +3,17 @@ import { expect } from "remix/assert"
 import { beforeEach, describe, it } from "remix/test"
 
 import { GameStatus, Prisma } from "#app/generated/prisma/client.ts"
+import { LetterState } from "#app/utils/game.ts"
 import { assertErr, assertOk } from "#test/helpers.ts"
 import { gameDb, resetDbMocks } from "#test/mocks/db.ts"
 
-import { createGuess, createGuessErrorMessage, getGameById } from "./game.ts"
+import {
+	createGuess,
+	createGuessErrorMessage,
+	getFullBoard,
+	getGameById,
+	isGameComplete,
+} from "./game.ts"
 import type { FullGame } from "./game.ts"
 
 function buildGame(overrides: Partial<FullGame> = {}) {
@@ -184,5 +191,46 @@ describe("createGuessErrorMessage", () => {
 	it("returns unknown error fallback for UnhandledException", () => {
 		let error = new UnhandledException({ cause: "boom" })
 		expect(createGuessErrorMessage(error)).toContain("Unhandled exception")
+	})
+})
+
+describe("getFullBoard", () => {
+	it("shows the played guess and blank rows through the sixth guess", () => {
+		let board = getFullBoard(
+			buildGame({
+				word: "apple",
+				guesses: [{ guess: "papal" }],
+				status: GameStatus.IN_PROGRESS,
+			}),
+		)
+
+		expect(board.guesses).toHaveLength(6)
+		expect(board.currentGuess).toBe(1)
+		expect(board.guesses[0]?.letters.map(({ letter, state }) => ({ letter, state }))).toEqual([
+			{ letter: "p", state: LetterState.Present },
+			{ letter: "a", state: LetterState.Present },
+			{ letter: "p", state: LetterState.Match },
+			{ letter: "a", state: LetterState.Miss },
+			{ letter: "l", state: LetterState.Present },
+		])
+
+		for (let row of board.guesses.slice(1)) {
+			expect(row.letters.map(({ letter, state }) => ({ letter, state }))).toEqual([
+				{ letter: "", state: LetterState.Blank },
+				{ letter: "", state: LetterState.Blank },
+				{ letter: "", state: LetterState.Blank },
+				{ letter: "", state: LetterState.Blank },
+				{ letter: "", state: LetterState.Blank },
+			])
+		}
+	})
+})
+
+describe("isGameComplete", () => {
+	it("is true for a won or complete game and false while guesses remain", () => {
+		expect(isGameComplete(GameStatus.WON)).toBe(true)
+		expect(isGameComplete(GameStatus.COMPLETE)).toBe(true)
+		expect(isGameComplete(GameStatus.EMPTY)).toBe(false)
+		expect(isGameComplete(GameStatus.IN_PROGRESS)).toBe(false)
 	})
 })
