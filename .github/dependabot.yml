@@ -6,6 +6,10 @@ updates:
       interval: daily
     assignees:
       - "mcansh"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
 
   - package-ecosystem: npm
     directory: /
@@ -38,3 +42,9 @@ updates:
           - "oxfmt"
           - "oxlint-tsgolint"
           - "@oxlint/*"
+      "vite":
+        patterns:
+          - "@vitejs/*"
+          - "@vitest/*"
+          - "vite"
+          - "vitest"
