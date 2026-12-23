@@ -47,7 +47,7 @@ export const router = createRouter({
 					defaultSrc: ["'none'"],
 					scriptSrc: ["'self'", `'nonce-${nonce}'`],
 					connectSrc: ["'self'", ...(process.env.NODE_ENV === "development" ? ["ws"] : [])],
-					styleSrc: ["'self'", ...(import.meta.env.DEV ? [UNSAFE_INLINE] : [])],
+					styleSrc: ["'self'", ...(import.meta.env?.MODE === "development" ? [UNSAFE_INLINE] : [])],
 					imgSrc: ["'self'", "https://cdn.usefathom.com"],
 				}
 			},

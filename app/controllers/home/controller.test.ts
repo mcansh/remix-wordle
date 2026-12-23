@@ -7,15 +7,17 @@ import { assertContains, loginAsCustomer, requestWithSession } from "#test/helpe
 
 import { guessWordSchema } from "./controller.tsx"
 
-describe.skip("marketing handlers", () => {
-	it("GET / returns home page", async () => {
+describe("GET /", () => {
+	it("renders the guess form and its submit button for a signed-in player", async () => {
 		let sessionId = await loginAsCustomer(router)
-		let request = requestWithSession("https://remix.run/", sessionId)
+		let request = requestWithSession("https://wordle.mcan.sh/", sessionId)
 		let response = await router.fetch(request)
 
-		expect(response.status).toBe(3)
+		expect(response.status).toBe(200)
 		let html = await response.text()
 		assertContains(html, "Remix Wordle")
+		assertContains(html, 'id="current-guess"')
+		assertContains(html, 'form="current-guess"')
 		assertContains(html, "Submit Guess")
 	})
 })
