@@ -19,29 +19,29 @@ const TOTAL_GUESSES = 6
 
 class GameAlreadyCompleteError extends TaggedError("GameAlreadyCompleteError")<{
 	message: string
-}>() {}
+}> {}
 
 class GuessLengthError extends TaggedError("GuessLengthError")<{
 	message: string
-}>() {}
+}> {}
 
 class InvalidWordError extends TaggedError("InvalidWordError")<{
 	message: string
-}>() {}
+}> {}
 
 class DuplicateGuessError extends TaggedError("DuplicateGuessError")<{
 	message: string
-}>() {}
+}> {}
 
 class CreateGuessFailedError extends TaggedError("CreateGuessFailedError")<{
 	message: string
 	cause?: unknown
-}>() {}
+}> {}
 
 class GameNotFoundError extends TaggedError("GameNotFoundError")<{
 	message: string
 	gameId: string
-}>() {}
+}> {}
 
 const FULL_GAME_SELECT = {
 	id: true,

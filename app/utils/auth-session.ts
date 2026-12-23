@@ -21,7 +21,7 @@ const authSessionSchema = s.object({
 
 class InvalidAuthSessionError extends TaggedError("InvalidAuthSessionError")<{
 	message: string
-}>() {}
+}> {}
 
 export type ParseAuthSessionError = InvalidAuthSessionError
 

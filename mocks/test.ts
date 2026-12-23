@@ -3,7 +3,7 @@ import { setupServer } from "msw/node"
 import { handlers } from "./handlers.ts"
 
 const server = setupServer(...handlers)
-server.listen({ onUnhandledRequest: "warn" })
+server.listen({ onUnhandledFrame: "error" })
 console.info("🔶 Mock server running")
 
 process.once("SIGINT", () => server.close())

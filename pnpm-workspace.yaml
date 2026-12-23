@@ -1,90 +1,45 @@
 allowBuilds:
   "@prisma/engines": true
-  "@remix-run/assert": true
-  "@remix-run/async-context-middleware": true
-  "@remix-run/auth": true
-  "@remix-run/auth-middleware": true
-  "@remix-run/component": true
-  "@remix-run/compression-middleware": true
-  "@remix-run/cookie": true
-  "@remix-run/cop-middleware": true
-  "@remix-run/cors-middleware": true
-  "@remix-run/csrf-middleware": true
-  "@remix-run/data-schema": true
-  "@remix-run/data-table": true
-  "@remix-run/data-table-mysql": true
-  "@remix-run/data-table-postgres": true
-  "@remix-run/data-table-sqlite": true
-  "@remix-run/fetch-proxy": true
-  "@remix-run/fetch-router": true
-  "@remix-run/file-storage": true
-  "@remix-run/file-storage-s3": true
-  "@remix-run/form-data-middleware": true
-  "@remix-run/form-data-parser": true
-  "@remix-run/fs": true
-  "@remix-run/headers": true
-  "@remix-run/html-template": true
-  "@remix-run/lazy-file": true
-  "@remix-run/logger-middleware": true
-  "@remix-run/method-override-middleware": true
-  "@remix-run/mime": true
-  "@remix-run/multipart-parser": true
-  "@remix-run/node-fetch-server": true
-  "@remix-run/response": true
-  "@remix-run/route-pattern": true
-  "@remix-run/session": true
-  "@remix-run/session-middleware": true
-  "@remix-run/session-storage-memcache": true
-  "@remix-run/session-storage-redis": true
-  "@remix-run/static-middleware": true
-  "@remix-run/tar-parser": true
-  "@remix-run/test": true
+  cpu-features: false
   esbuild: true
-  msw: true
-  pitlane: true
+  msgpackr-extract: false
+  msw: false
   prisma: true
-  remix: true
+  protobufjs: false
+  ssh2: false
 
 catalog:
   "@mcansh/http-helmet": ^0.13.2
-  "@mcansh/vite-plugin-svg-sprite": ^0.7.1
-  "@mswjs/http-middleware": ^0.10.3
-  "@oxlint/plugins": ^1.91.0
+  "@mcansh/vite-plugin-svg-sprite": ^0.9.1
+  "@oxlint/plugins": ^1.99.0
   "@prisma/adapter-pg": ^7.10.1
   "@prisma/client": ^7.10.1
-  "@redwoodjs/agent-ci": ^0.18.1
   "@standard-schema/spec": ^1.1.0
-  "@tailwindcss/vite": ^4.3.4
+  "@tailwindcss/vite": ^4.3.5
   "@total-typescript/tsconfig": ^1.0.4
-  "@types/node": ^26.6.6
+  "@types/node": ^26.6.12
   bcryptjs: ^3.0.3
-  better-result: ^2.9.2
-  bullmq: ^5.81.5
+  better-result: ^3.0.1
+  bullmq: ^6.9.0
   clsx: ^2.1.1
   date-fns: ^4.4.0
-  ioredis: ^6.0.0
-  msw: ^2.13.6
-  oxfmt: ^0.76.0
-  oxlint: ^1.91.0
-  oxlint-tsgolint: ^7.0.2005
-  pitlane: ^1.0.0-alpha.2
-  playwright: ^1.64.1
+  ioredis: ^6.2.0
+  msw: ^3.0.13
+  oxfmt: ^0.84.0
+  oxlint: ^1.99.0
+  oxlint-tsgolint: ^7.1.2000
+  pitlane: ^1.0.0-alpha.4
+  playwright: ^1.66.1
   prisma: ^7.10.1
-  remix: ^3.2.0
-  tailwindcss: ^4.3.4
-  typescript: ^7.0.2
-  vite: 8.3.5
+  remix: ^3.5.0
+  tailwindcss: ^4.3.5
+  typescript: ^7.1.2
+  vite: ^8.4.5
   vite-plugin-devtools-json: ^1.1.2
 
 catalogMode: strict
 
-overrides:
-  vite: "catalog:"
-
-peerDependencyRules:
-  allowAny:
-    - vite
-  allowedVersions:
-    vite: "*"
-
 shellEmulator: true
+
+update:
+  githubActions: true
