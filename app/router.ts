@@ -24,11 +24,16 @@ import { loadAuth } from "./middleware/auth.ts"
 import { htmlRobotsTag } from "./middleware/robots.ts"
 import { securityHeaders } from "./middleware/security.ts"
 import { routes } from "./routes.ts"
+import { redactResetToken } from "./utils/redact-reset-token.ts"
 import { sessionCookie, sessionStorage } from "./utils/session.ts"
 
 export const router = createRouter({
 	middleware: [
-		logger(),
+		logger({
+			log(message) {
+				console.log(redactResetToken(message))
+			},
+		}),
 		compression(),
 		staticFiles("./dist/client/assets", {
 			cacheControl: "public, max-age=31536000, immutable",

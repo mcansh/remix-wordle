@@ -1,7 +1,5 @@
-import { http, HttpResponse } from "msw"
-import { setupServer } from "msw/node"
 import { expect } from "remix/assert"
-import { after, afterEach, before, beforeEach, describe, it } from "remix/test"
+import { after, before, beforeEach, describe, it } from "remix/test"
 
 import { router } from "#app/router.ts"
 import {
@@ -24,16 +22,13 @@ type PostmarkRequest = {
 }
 
 let postmarkRequests: Array<PostmarkRequest> = []
+const originalFetch = globalThis.fetch
 
-const postmarkServer = setupServer(
-	http.post("https://api.postmarkapp.com/email", async ({ request }) => {
-		postmarkRequests.push({
-			headers: request.headers,
-			body: (await request.json()) as PostmarkRequest["body"],
-		})
-		return HttpResponse.json({ MessageID: "test-message" })
-	}),
-)
+function requestUrl(input: RequestInfo | URL) {
+	if (typeof input === "string") return input
+	if (input instanceof URL) return input.href
+	return input.url
+}
 
 function extractResetToken(text: string) {
 	let match = text.match(/\/reset-password\/([A-Za-z0-9_-]+)/)
@@ -52,7 +47,17 @@ async function submitForgotPassword(email: string) {
 
 describe("password reset", () => {
 	before(() => {
-		postmarkServer.listen({ onUnhandledRequest: "bypass" })
+		globalThis.fetch = async (input, init) => {
+			if (requestUrl(input) === "https://api.postmarkapp.com/email") {
+				let request = new Request(input, init)
+				postmarkRequests.push({
+					headers: request.headers,
+					body: (await request.json()) as PostmarkRequest["body"],
+				})
+				return Response.json({ MessageID: "test-message" })
+			}
+			return originalFetch(input, init)
+		}
 	})
 
 	beforeEach(() => {
@@ -60,12 +65,8 @@ describe("password reset", () => {
 		postmarkRequests = []
 	})
 
-	afterEach(() => {
-		postmarkServer.resetHandlers()
-	})
-
 	after(() => {
-		postmarkServer.close()
+		globalThis.fetch = originalFetch
 	})
 
 	it("renders the forgot-password page", async () => {

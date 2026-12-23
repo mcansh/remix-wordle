@@ -169,6 +169,9 @@ export const gameDb = {
 export const redis = {
 	get: createMock(async (key: string) => redisStore.get(key) ?? null),
 	set: createMock(async (key: string, value: string, ...args: Array<string | number>) => {
+		if (args.includes("NX") && redisStore.has(key)) {
+			return null
+		}
 		redisStore.set(key, String(value))
 		if (args[0] === "EX" && typeof args[1] === "number") {
 			redisTtls.set(key, args[1])

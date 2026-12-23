@@ -9,6 +9,7 @@ import type { User } from "#app/generated/prisma/client.ts"
 import { db, redis } from "#app/utils/db.ts"
 
 const PASSWORD_RESET_TTL_SECONDS = 3600
+const PASSWORD_RESET_COOLDOWN_SECONDS = 60
 const PASSWORD_HASH_ROUNDS = 10
 
 export const joinSchema = f.object({
@@ -46,8 +47,12 @@ function hashPasswordResetToken(token: string) {
 	return createHash("sha256").update(token).digest("hex")
 }
 
-function passwordResetRedisKey(token: string) {
-	return `password-reset:${hashPasswordResetToken(token)}`
+function passwordResetUserKey(userId: string) {
+	return `password-reset-user:${userId}`
+}
+
+function passwordResetCooldownKey(email: string) {
+	return `password-reset-cooldown:${createHash("sha256").update(email).digest("hex")}`
 }
 
 export async function createPasswordResetToken(email: string) {
@@ -56,8 +61,26 @@ export async function createPasswordResetToken(email: string) {
 		return null
 	}
 
+	let cooldown = await redis.set(
+		passwordResetCooldownKey(email),
+		"1",
+		"EX",
+		PASSWORD_RESET_COOLDOWN_SECONDS,
+		"NX",
+	)
+	if (cooldown !== "OK") {
+		return null
+	}
+
+	let previousHash = await redis.get(passwordResetUserKey(user.id))
+	if (previousHash) {
+		await redis.del(`password-reset:${previousHash}`)
+	}
+
 	let token = randomBytes(32).toString("base64url")
-	await redis.set(passwordResetRedisKey(token), user.id, "EX", PASSWORD_RESET_TTL_SECONDS)
+	let tokenHash = hashPasswordResetToken(token)
+	await redis.set(`password-reset:${tokenHash}`, user.id, "EX", PASSWORD_RESET_TTL_SECONDS)
+	await redis.set(passwordResetUserKey(user.id), tokenHash, "EX", PASSWORD_RESET_TTL_SECONDS)
 
 	return { token, user }
 }
@@ -67,7 +90,8 @@ export async function resetPassword(token: string, newPassword: string) {
 		return false
 	}
 
-	let userId = await redis.getdel(passwordResetRedisKey(token))
+	let tokenHash = hashPasswordResetToken(token)
+	let userId = await redis.getdel(`password-reset:${tokenHash}`)
 	if (userId == null) {
 		return false
 	}
@@ -77,6 +101,13 @@ export async function resetPassword(token: string, newPassword: string) {
 		where: { id: userId },
 		data: { password: hashedPassword },
 	})
+
+	if (updated != null) {
+		let currentHash = await redis.get(passwordResetUserKey(userId))
+		if (currentHash === tokenHash) {
+			await redis.del(passwordResetUserKey(userId))
+		}
+	}
 
 	return updated != null
 }

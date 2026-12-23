@@ -1,7 +1,7 @@
 import { expect } from "remix/assert"
 import { beforeEach, describe, it } from "remix/test"
 
-import { getRedisKeys, getRedisTtl, getRedisValue, resetDbMocks } from "#test/mocks/db.ts"
+import { getRedisKeys, getRedisTtl, getRedisValue, redis, resetDbMocks } from "#test/mocks/db.ts"
 
 import { createPasswordResetToken, resetPassword } from "./user.ts"
 
@@ -19,19 +19,18 @@ describe("password reset tokens", () => {
 	it("stores only the token hash with a one-hour TTL", async () => {
 		let ticket = await createPasswordResetToken("testuser@example.com")
 		expect(ticket).toBeTruthy()
-		let keys = getRedisKeys()
-		expect(keys.length).toBe(1)
-		expect(keys[0]?.startsWith("password-reset:")).toBe(true)
-		expect(keys[0]).not.toContain(ticket!.token)
-		expect(getRedisValue(keys[0]!)).toBe("user-test")
-		expect(getRedisTtl(keys[0]!)).toBe(3600)
+		let tokenKeys = getRedisKeys().filter((key) => key.startsWith("password-reset:"))
+		expect(tokenKeys.length).toBe(1)
+		expect(tokenKeys[0]).not.toContain(ticket!.token)
+		expect(getRedisValue(tokenKeys[0]!)).toBe("user-test")
+		expect(getRedisTtl(tokenKeys[0]!)).toBe(3600)
 	})
 
 	it("updates the password and consumes the token", async () => {
 		let ticket = await createPasswordResetToken("testuser@example.com")
 		let updated = await resetPassword(ticket!.token, "brandnewpassword")
 		expect(updated).toBe(true)
-		expect(getRedisKeys().length).toBe(0)
+		expect(getRedisKeys().filter((key) => key.startsWith("password-reset:")).length).toBe(0)
 		expect(await resetPassword(ticket!.token, "anotherpassword")).toBe(false)
 	})
 
@@ -39,5 +38,25 @@ describe("password reset tokens", () => {
 		let ticket = await createPasswordResetToken("testuser@example.com")
 		expect(await resetPassword(ticket!.token, "short")).toBe(false)
 		expect(await resetPassword(ticket!.token, "brandnewpassword")).toBe(true)
+	})
+
+	it("skips a second reset email during the cooldown", async () => {
+		let first = await createPasswordResetToken("testuser@example.com")
+		expect(first).toBeTruthy()
+		expect(await createPasswordResetToken("testuser@example.com")).toBeNull()
+		expect(await resetPassword(first!.token, "brandnewpassword")).toBe(true)
+	})
+
+	it("invalidates the previous reset token when a new one is issued", async () => {
+		let first = await createPasswordResetToken("testuser@example.com")
+		for (let key of getRedisKeys()) {
+			if (key.startsWith("password-reset-cooldown:")) {
+				await redis.del(key)
+			}
+		}
+		let second = await createPasswordResetToken("testuser@example.com")
+		expect(second).toBeTruthy()
+		expect(await resetPassword(first!.token, "brandnewpassword")).toBe(false)
+		expect(await resetPassword(second!.token, "brandnewpassword")).toBe(true)
 	})
 })
