@@ -11,9 +11,9 @@ import type { RouterContext } from "remix/router"
 import { createRouter } from "remix/router"
 
 import { assets } from "./assets.ts"
-import { auth } from "./controllers/auth/controller.tsx"
 import { forgotPasswordController } from "./controllers/auth/forgot-password/controller.tsx"
 import { loginController } from "./controllers/auth/login/controller.tsx"
+import { logoutController } from "./controllers/auth/logout/controller.tsx"
 import { registerController } from "./controllers/auth/register/controller.tsx"
 import { resetPasswordController } from "./controllers/auth/reset-password/controller.tsx"
 import { health } from "./controllers/health.tsx"
@@ -84,8 +84,8 @@ declare module "remix" {
 
 router.map(routes.home, home)
 router.map(routes.history, history)
-router.map(routes.auth, auth)
 router.map(routes.auth.login, loginController)
+router.map(routes.auth.logout, logoutController)
 router.map(routes.auth.register, registerController)
 router.map(routes.auth.forgotPassword, forgotPasswordController)
 router.map(routes.auth.resetPassword, resetPasswordController)
