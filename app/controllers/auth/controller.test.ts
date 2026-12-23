@@ -18,6 +18,36 @@ function logoutFormCount(html: string) {
 		.length
 }
 
+function logoutMenuTriggerCount(html: string) {
+	let buttonTags = html.match(/<button\b[^>]*>/g) ?? []
+	return buttonTags.filter(
+		(tag) => tag.includes(`type="button"`) && tag.includes(`popovertarget="logout-menu"`),
+	).length
+}
+
+function logoutMenuPopover(html: string) {
+	let match = html.match(/<div\b([^>]*\bid="logout-menu"[^>]*)>([\s\S]*?)<\/div>/)
+	if (!match) return null
+	let [, attributes = "", contents = ""] = match
+	return { attributes, contents }
+}
+
+function assertLogoutMenu(html: string) {
+	expect(logoutMenuTriggerCount(html)).toBe(1)
+	assertContains(html, ">Menu</button>")
+	let popover = logoutMenuPopover(html)
+	expect(popover).not.toBeNull()
+	assertContains(popover!.attributes, `popover="auto"`)
+	expect(logoutFormCount(popover!.contents)).toBe(1)
+	assertContains(popover!.contents, `<button type="submit">Log out</button>`)
+	expect(logoutFormCount(html)).toBe(1)
+}
+
+function assertNoLogoutMenu(html: string) {
+	expect(logoutMenuTriggerCount(html)).toBe(0)
+	expect(logoutMenuPopover(html)).toBeNull()
+}
+
 describe("auth handlers", () => {
 	describe("GET /login", () => {
 		it("renders the login page", async () => {
@@ -323,56 +353,56 @@ describe("auth handlers", () => {
 		})
 	})
 
-	describe("header log out form", () => {
+	describe("header log out menu", () => {
 		beforeEach(() => {
 			resetDbMocks()
 		})
 
 		for (let path of ["/", "/stats", "/history"]) {
-			it(`renders a log out form on ${path} for a logged-in player`, async () => {
+			it(`renders the log out menu on ${path} for a logged-in player`, async () => {
 				let sessionCookie = await login(router, "testuser@example.com", "mytestaccountpassword")
 				let response = await router.fetch(
 					requestWithSession(`https://wordle.mcan.sh${path}`, sessionCookie),
 				)
 				expect(response.status).toBe(200)
-				let html = await response.text()
-				expect(logoutFormCount(html)).toBe(1)
-				assertContains(html, ">Log out</button>")
+				assertLogoutMenu(await response.text())
 			})
 		}
 
-		it("renders a log out form on a missing history game for a logged-in player", async () => {
+		it("renders the log out menu on a missing history game for a logged-in player", async () => {
 			let sessionCookie = await login(router, "testuser@example.com", "mytestaccountpassword")
 			let response = await router.fetch(
 				requestWithSession("https://wordle.mcan.sh/history/missing", sessionCookie),
 			)
 			expect(response.status).toBe(404)
-			let html = await response.text()
-			expect(logoutFormCount(html)).toBe(1)
-			assertContains(html, ">Log out</button>")
+			assertLogoutMenu(await response.text())
 		})
 
 		for (let path of ["/", "/login", "/register"]) {
-			it(`does not render a log out form on ${path} for a logged-out visitor`, async () => {
+			it(`does not render the log out menu on ${path} for a logged-out visitor`, async () => {
 				let response = await router.fetch(`https://wordle.mcan.sh${path}`)
 				expect(response.status).toBe(200)
-				assertNotContains(await response.text(), `action="/logout"`)
+				let html = await response.text()
+				assertNoLogoutMenu(html)
+				assertNotContains(html, `action="/logout"`)
 			})
 		}
 
-		it("keeps exactly one log out form on GET /logout for a logged-in player", async () => {
+		it("keeps exactly one log out form and no header menu on GET /logout for a logged-in player", async () => {
 			let sessionCookie = await login(router, "testuser@example.com", "mytestaccountpassword")
 			let response = await router.fetch(
 				requestWithSession("https://wordle.mcan.sh/logout", sessionCookie),
 			)
 			expect(response.status).toBe(200)
-			expect(logoutFormCount(await response.text())).toBe(1)
+			let html = await response.text()
+			expect(logoutFormCount(html)).toBe(1)
+			assertNoLogoutMenu(html)
 		})
 
-		it("logs the player out when the header form on home is submitted", async () => {
+		it("logs the player out when the header menu form on home is submitted", async () => {
 			let sessionCookie = await login(router, "testuser@example.com", "mytestaccountpassword")
 			let home = await router.fetch(requestWithSession("https://wordle.mcan.sh/", sessionCookie))
-			expect(logoutFormCount(await home.text())).toBe(1)
+			assertLogoutMenu(await home.text())
 
 			let logoutResponse = await router.fetch(
 				requestWithSession("https://wordle.mcan.sh/logout", sessionCookie, {
@@ -394,6 +424,7 @@ describe("auth handlers", () => {
 			assertContains(landingHtml, "How to play")
 			assertNotContains(landingHtml, "Submit Guess")
 			expect(logoutFormCount(landingHtml)).toBe(0)
+			assertNoLogoutMenu(landingHtml)
 		})
 	})
 

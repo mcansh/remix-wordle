@@ -2,7 +2,7 @@ import type { Handle } from "remix/component"
 
 import { routes } from "#app/routes.ts"
 
-import { LogoutForm } from "./logout-form.tsx"
+import { LogoutMenu } from "./logout-menu.tsx"
 import { StatsLink } from "./stats-link.tsx"
 
 export function GameTitle(handle: Handle<{ href: "play" | "stats" }>) {
@@ -17,7 +17,7 @@ export function GameTitle(handle: Handle<{ href: "play" | "stats" }>) {
 				) : (
 					<StatsLink />
 				)}
-				<LogoutForm />
+				<LogoutMenu />
 			</div>
 		</div>
 	)
