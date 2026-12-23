@@ -1,15 +1,26 @@
+import { createHash, randomBytes } from "node:crypto"
+
 import bcrypt from "bcryptjs"
 import * as s from "remix/data-schema"
 import { email, minLength } from "remix/data-schema/checks"
 import * as f from "remix/data-schema/form-data"
 
 import type { User } from "#app/generated/prisma/client.ts"
-import { db } from "#app/utils/db.ts"
+import { db, redis } from "#app/utils/db.ts"
+
+const PASSWORD_RESET_TTL_SECONDS = 3600
+const PASSWORD_RESET_COOLDOWN_SECONDS = 60
+const PASSWORD_HASH_ROUNDS = 10
 
 export const joinSchema = f.object({
 	email: f.field(s.string().pipe(email())),
 	username: f.field(s.string().pipe(minLength(1))),
 	password: f.field(s.string().pipe(minLength(10))),
+})
+
+export const resetPasswordSchema = f.object({
+	password: f.field(s.string().pipe(minLength(10))),
+	confirmPassword: f.field(s.string().pipe(minLength(10))),
 })
 
 export async function getUserByEmail(email: User["email"]) {
@@ -21,7 +32,7 @@ export async function createUser(user: {
 	email: User["email"]
 	password: User["password"]
 }) {
-	let hashedPassword = await bcrypt.hash(user.password, 10)
+	let hashedPassword = await bcrypt.hash(user.password, PASSWORD_HASH_ROUNDS)
 
 	return db.user.create({
 		data: {
@@ -32,32 +43,107 @@ export async function createUser(user: {
 	})
 }
 
-export function createPasswordResetToken(email: string): string | undefined {
-	let user = getUserByEmail(email)
-	if (!user) return undefined
-
-	let token = Math.random().toString(36).substring(2, 15)
-	console.log(`Password reset token for ${email}: ${token}`)
-	// resetTokens.set(token, {
-	//   userId: user.id,
-	//   expiresAt: new Date(Date.now() + 3600000), // 1 hour
-	// })
-
-	return token
+function hashPasswordResetToken(token: string) {
+	return createHash("sha256").update(token).digest("hex")
 }
 
-export function resetPassword(token: string, _newPassword: string): boolean {
-	// let tokenData = resetTokens.get(token)
-	// if (!tokenData || tokenData.expiresAt < new Date()) {
-	//   return false
-	// }
+function passwordResetUserKey(userId: string) {
+	return `password-reset-user:${userId}`
+}
 
-	console.log(`Resetting password for token ${token}`)
+function passwordResetCooldownKey(email: string) {
+	return `password-reset-cooldown:${createHash("sha256").update(email).digest("hex")}`
+}
 
-	// let user = getUserById(tokenData.userId)
-	// if (!user) return false
+export async function createPasswordResetToken(email: string) {
+	let user = await getUserByEmail(email)
+	if (user == null) {
+		return null
+	}
 
-	// user.password = newPassword
-	// resetTokens.delete(token)
-	return true
+	let cooldownOwner = randomBytes(16).toString("hex")
+	let cooldown = await redis.set(
+		passwordResetCooldownKey(email),
+		cooldownOwner,
+		"EX",
+		PASSWORD_RESET_COOLDOWN_SECONDS,
+		"NX",
+	)
+	if (cooldown !== "OK") {
+		return null
+	}
+
+	let token = randomBytes(32).toString("base64url")
+	let tokenHash = hashPasswordResetToken(token)
+	await redis.set(`password-reset:${tokenHash}`, user.id, "EX", PASSWORD_RESET_TTL_SECONDS)
+
+	return { token, user, cooldownOwner }
+}
+
+const REPLACE_PASSWORD_RESET_POINTER = `
+if redis.call("EXISTS", "password-reset:" .. ARGV[1]) == 0 then
+	return redis.call("GET", KEYS[1])
+end
+local previous = redis.call("GET", KEYS[1])
+redis.call("SET", KEYS[1], ARGV[1], "EX", ARGV[2])
+if previous and previous ~= ARGV[1] then
+	redis.call("DEL", "password-reset:" .. previous)
+end
+return previous
+`
+
+export async function confirmPasswordResetDelivery(userId: string, token: string) {
+	let tokenHash = hashPasswordResetToken(token)
+	await redis.eval(
+		REPLACE_PASSWORD_RESET_POINTER,
+		1,
+		passwordResetUserKey(userId),
+		tokenHash,
+		PASSWORD_RESET_TTL_SECONDS,
+	)
+}
+
+export async function discardPasswordResetToken(
+	email: string,
+	userId: string,
+	token: string,
+	cooldownOwner: string,
+) {
+	let tokenHash = hashPasswordResetToken(token)
+	await redis.del(`password-reset:${tokenHash}`)
+	let currentHash = await redis.get(passwordResetUserKey(userId))
+	if (currentHash === tokenHash) {
+		await redis.del(passwordResetUserKey(userId))
+	}
+	let cooldownKey = passwordResetCooldownKey(email)
+	if ((await redis.get(cooldownKey)) === cooldownOwner) {
+		await redis.del(cooldownKey)
+	}
+}
+
+export async function resetPassword(token: string, newPassword: string) {
+	if (newPassword.length < 10) {
+		return false
+	}
+
+	let tokenHash = hashPasswordResetToken(token)
+	let userId = await redis.getdel(`password-reset:${tokenHash}`)
+	if (userId == null) {
+		return false
+	}
+
+	let hashedPassword = await bcrypt.hash(newPassword, PASSWORD_HASH_ROUNDS)
+	let updated = await db.user.update({
+		where: { id: userId },
+		data: { password: hashedPassword },
+	})
+
+	if (updated != null) {
+		let currentHash = await redis.get(passwordResetUserKey(userId))
+		if (currentHash === tokenHash) {
+			await redis.del(passwordResetUserKey(userId))
+		}
+	}
+
+	return updated != null
 }

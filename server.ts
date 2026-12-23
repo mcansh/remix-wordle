@@ -6,14 +6,17 @@ import { createRequestListener } from "remix/node-fetch-server"
 import ssr from "./dist/ssr/index.js"
 
 const server = http.createServer(
-	createRequestListener(async (request) => {
-		try {
-			return await ssr.fetch(request)
-		} catch (error) {
-			console.error(error)
-			return new Response("Internal Server Error", { status: 500 })
-		}
-	}),
+	createRequestListener(
+		async (request) => {
+			try {
+				return await ssr.fetch(request)
+			} catch (error) {
+				console.error(error)
+				return new Response("Internal Server Error", { status: 500 })
+			}
+		},
+		{ trustProxy: process.env.NODE_ENV === "production" },
+	),
 )
 
 const port = process.env.PORT ? parseInt(process.env.PORT, 10) : 44100

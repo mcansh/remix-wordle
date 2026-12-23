@@ -41,6 +41,7 @@ const defaultUsers: Array<UserRecord> = [
 let users: Array<UserRecord> = []
 let games: Array<GameRecord> = []
 let redisStore = new Map<string, string>()
+let redisTtls = new Map<string, number>()
 
 function matchesWhere(record: Record<string, unknown>, where: Record<string, unknown> | undefined) {
 	if (!where) return true
@@ -105,6 +106,12 @@ export const userDb = {
 		return user
 	}),
 	count: createMock(async () => users.length),
+	update: createMock(async (args: { where: { id: string }; data: Record<string, unknown> }) => {
+		let user = users.find((row) => row.id === args.where.id)
+		if (!user) return null
+		Object.assign(user, args.data, { updatedAt: new Date() })
+		return user
+	}),
 }
 
 export const gameDb = {
@@ -161,19 +168,69 @@ export const gameDb = {
 
 export const redis = {
 	get: createMock(async (key: string) => redisStore.get(key) ?? null),
-	set: createMock(async (key: string, value: string) => {
+	set: createMock(async (key: string, value: string, ...args: Array<string | number>) => {
+		if (args.includes("NX") && redisStore.has(key)) {
+			return null
+		}
 		redisStore.set(key, String(value))
+		if (args[0] === "EX" && typeof args[1] === "number") {
+			redisTtls.set(key, args[1])
+		} else if (args[0] === "EX" && typeof args[1] === "string") {
+			redisTtls.set(key, Number(args[1]))
+		}
 		return "OK"
 	}),
 	del: createMock(async (key: string) => {
 		redisStore.delete(key)
+		redisTtls.delete(key)
 		return 1
 	}),
-	setEx: createMock(async (key: string, _ttl: number, value: string) => {
+	getdel: createMock(async (key: string) => {
+		let value = redisStore.get(key) ?? null
+		redisStore.delete(key)
+		redisTtls.delete(key)
+		return value
+	}),
+	eval: createMock(
+		async (
+			_script: string,
+			_keyCount: number,
+			pointerKey: string,
+			tokenHash: string,
+			ttl: string | number,
+		) => {
+			if (!redisStore.has(`password-reset:${tokenHash}`)) {
+				return redisStore.get(pointerKey) ?? null
+			}
+			let previous = redisStore.get(pointerKey) ?? null
+			redisStore.set(pointerKey, String(tokenHash))
+			redisTtls.set(pointerKey, Number(ttl))
+			if (previous && previous !== tokenHash) {
+				redisStore.delete(`password-reset:${previous}`)
+				redisTtls.delete(`password-reset:${previous}`)
+			}
+			return previous
+		},
+	),
+	setEx: createMock(async (key: string, ttl: number, value: string) => {
 		redisStore.set(key, String(value))
+		redisTtls.set(key, ttl)
 		return "OK"
 	}),
 	expire: createMock(async () => 1),
+	ttl: createMock(async (key: string) => redisTtls.get(key) ?? -1),
+}
+
+export function getRedisKeys() {
+	return [...redisStore.keys()]
+}
+
+export function getRedisValue(key: string) {
+	return redisStore.get(key) ?? null
+}
+
+export function getRedisTtl(key: string) {
+	return redisTtls.get(key) ?? -1
 }
 
 export const db = {
@@ -189,6 +246,7 @@ const mocks = [
 	userDb.findUnique,
 	userDb.create,
 	userDb.count,
+	userDb.update,
 	gameDb.findFirst,
 	gameDb.findUnique,
 	gameDb.findMany,
@@ -197,8 +255,11 @@ const mocks = [
 	redis.get,
 	redis.set,
 	redis.del,
+	redis.getdel,
+	redis.eval,
 	redis.setEx,
 	redis.expire,
+	redis.ttl,
 	db.guess.create,
 ]
 
@@ -206,6 +267,7 @@ export function resetDbMocks() {
 	users = defaultUsers.map((user) => ({ ...user }))
 	games = []
 	redisStore = new Map()
+	redisTtls = new Map()
 	for (let mocked of mocks) {
 		mocked.mock.resetCalls()
 		mocked.mock.restore()

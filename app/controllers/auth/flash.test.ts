@@ -53,13 +53,13 @@ describe("flashRegisterError", () => {
 })
 
 describe("flashResetPasswordError", () => {
-	it("flashes message and redirects to token route", () => {
+	it("flashes message and redirects to the reset-password page", () => {
 		let { session, flash } = makeSession()
 
-		let response = flashResetPasswordError(session, "abc123", "Invalid or expired reset token.")
+		let response = flashResetPasswordError(session, "reset-token", "Passwords do not match.")
 
-		expect(flash).toHaveBeenCalledWith("error", "Invalid or expired reset token.")
+		expect(flash).toHaveBeenCalledWith("error", "Passwords do not match.")
 		expect(response.status).toBe(302)
-		expect(response.headers.get("Location")).toBe("/reset-password/abc123")
+		expect(response.headers.get("Location")).toBe("/reset-password/reset-token")
 	})
 })

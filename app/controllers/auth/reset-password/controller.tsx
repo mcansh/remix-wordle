@@ -1,11 +1,9 @@
 import * as s from "remix/data-schema"
-import { minLength } from "remix/data-schema/checks"
-import * as f from "remix/data-schema/form-data"
 import type { Controller } from "remix/router"
 
 import { Document } from "#app/components/document.tsx"
 import { flashResetPasswordError } from "#app/controllers/auth/flash.ts"
-import { resetPassword } from "#app/models/user.ts"
+import { resetPassword, resetPasswordSchema } from "#app/models/user.ts"
 import type { routes } from "#app/routes.ts"
 import { render } from "#app/utils/render.ts"
 
@@ -20,27 +18,20 @@ export const resetPasswordController = {
 			let error = session.get("error")
 
 			return render(
-				<Document url={context.url} head={<title>Login - Remix Wordle</title>}>
+				<Document url={context.url} head={<title>Reset Password - Remix Wordle</title>}>
 					<ResetPasswordForm token={token} error={error} />
 				</Document>,
 			)
 		},
 
 		async action(context) {
-			let formData = context.formData
-
-			let schema = f.object({
-				password: f.field(s.string().pipe(minLength(8))),
-				confirmPassword: f.field(s.string().pipe(minLength(8))),
-			})
-
-			let result = s.parseSafe(schema, formData)
+			let result = s.parseSafe(resetPasswordSchema, context.formData)
 
 			if (result.success === false) {
 				return flashResetPasswordError(
 					context.session,
 					context.params.token,
-					"Password must be at least 8 characters long.",
+					"Password must be at least 10 characters long.",
 				)
 			}
 
@@ -52,7 +43,7 @@ export const resetPasswordController = {
 				)
 			}
 
-			let success = resetPassword(context.params.token, result.value.password)
+			let success = await resetPassword(context.params.token, result.value.password)
 
 			if (!success) {
 				return flashResetPasswordError(
@@ -63,7 +54,7 @@ export const resetPasswordController = {
 			}
 
 			return render(
-				<Document url={context.url} head={<title>Login - Remix Wordle</title>}>
+				<Document url={context.url} head={<title>Reset Password - Remix Wordle</title>}>
 					<ResetPasswordConfirmed />
 				</Document>,
 			)

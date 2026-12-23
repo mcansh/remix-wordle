@@ -4,15 +4,17 @@ import { routes } from "#app/routes.ts"
 
 export function ResetPasswordConfirmed(_handle: Handle) {
 	return () => (
-		<div class="card" style="max-width: 500px; margin: 2rem auto;">
-			<div class="alert alert-success">
-				Password reset successfully! You can now login with your new password.
+		<main class="h-dvh">
+			<div class="mx-auto flex h-full w-full max-w-md flex-col items-center justify-center space-y-6 px-8">
+				<p class="w-full text-center text-gray-700">
+					Password reset successfully. You can now log in with your new password.
+				</p>
+				<p class="text-sm text-gray-500">
+					<a href={routes.auth.login.index.href()} class="text-blue-500 underline">
+						Log in
+					</a>
+				</p>
 			</div>
-			<p>
-				<a href={routes.auth.login.index.href()} class="btn">
-					Login
-				</a>
-			</p>
-		</div>
+		</main>
 	)
 }

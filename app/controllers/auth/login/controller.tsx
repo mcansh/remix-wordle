@@ -57,12 +57,15 @@ export const loginController = {
 			return render(
 				<Document url={context.url} head={<title>Login - Remix Wordle</title>}>
 					<main class="h-dvh">
-						{error && typeof error === "string" ? <div class="text-red-500">{error}</div> : null}
 						<form
 							method="post"
 							class="mx-auto flex h-full w-full max-w-md flex-col items-center justify-center space-y-6 px-8"
 							action={formAction}
 						>
+							<h1 class="w-full text-2xl font-semibold text-gray-900">Login</h1>
+							{error && typeof error === "string" ? (
+								<div class="w-full text-center text-red-500">{error}</div>
+							) : null}
 							<div class="w-full">
 								<label htmlFor="email" class="block text-sm font-medium text-gray-700">
 									Email address
@@ -81,9 +84,17 @@ export const loginController = {
 							</div>
 
 							<div class="w-full">
-								<label htmlFor="password" class="block text-sm font-medium text-gray-700">
-									Password
-								</label>
+								<div class="flex items-center justify-between">
+									<label htmlFor="password" class="block text-sm font-medium text-gray-700">
+										Password
+									</label>
+									<a
+										class="text-sm text-blue-500 underline"
+										href={routes.auth.forgotPassword.index.href()}
+									>
+										Forgot password?
+									</a>
+								</div>
 								<div class="mt-1">
 									<input
 										id="password"

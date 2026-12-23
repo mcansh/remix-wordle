@@ -21,14 +21,20 @@ import { robots } from "./controllers/robots.ts"
 import { sitemap } from "./controllers/sitemap.ts"
 import { stats } from "./controllers/stats.tsx"
 import { loadAuth } from "./middleware/auth.ts"
+import { loadEmail } from "./middleware/email.ts"
 import { htmlRobotsTag } from "./middleware/robots.ts"
 import { securityHeaders } from "./middleware/security.ts"
 import { routes } from "./routes.ts"
+import { redactResetToken } from "./utils/redact-reset-token.ts"
 import { sessionCookie, sessionStorage } from "./utils/session.ts"
 
 export const router = createRouter({
 	middleware: [
-		logger(),
+		logger({
+			log(message) {
+				console.log(redactResetToken(message))
+			},
+		}),
 		compression(),
 		staticFiles("./dist/client/assets", {
 			cacheControl: "public, max-age=31536000, immutable",
@@ -61,6 +67,7 @@ export const router = createRouter({
 		}),
 		htmlRobotsTag(),
 		loadAuth(),
+		loadEmail(),
 	],
 })
 

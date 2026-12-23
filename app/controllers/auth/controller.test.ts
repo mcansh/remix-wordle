@@ -15,7 +15,10 @@ describe("auth handlers", () => {
 			let response = await router.fetch("https://wordle.mcan.sh/login")
 			expect(response.status).toBe(200)
 			let html = await response.text()
+			assertContains(html, `<h1 class="w-full text-2xl font-semibold text-gray-900">Login</h1>`)
 			assertContains(html, "Email address")
+			assertContains(html, "Forgot password?")
+			assertContains(html, "/forgot-password")
 		})
 	})
 
@@ -133,6 +136,7 @@ describe("auth handlers", () => {
 			let response = await router.fetch("https://wordle.mcan.sh/register")
 			expect(response.status).toBe(200)
 			let html = await response.text()
+			assertContains(html, `<h1 class="w-full text-2xl font-semibold text-gray-900">Register</h1>`)
 			assertContains(html, "Email address")
 		})
 	})

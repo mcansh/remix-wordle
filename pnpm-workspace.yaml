@@ -1,49 +1,12 @@
 allowBuilds:
   "@prisma/engines": true
-  "@remix-run/assert": true
-  "@remix-run/async-context-middleware": true
-  "@remix-run/auth": true
-  "@remix-run/auth-middleware": true
-  "@remix-run/component": true
-  "@remix-run/compression-middleware": true
-  "@remix-run/cookie": true
-  "@remix-run/cop-middleware": true
-  "@remix-run/cors-middleware": true
-  "@remix-run/csrf-middleware": true
-  "@remix-run/data-schema": true
-  "@remix-run/data-table": true
-  "@remix-run/data-table-mysql": true
-  "@remix-run/data-table-postgres": true
-  "@remix-run/data-table-sqlite": true
-  "@remix-run/fetch-proxy": true
-  "@remix-run/fetch-router": true
-  "@remix-run/file-storage": true
-  "@remix-run/file-storage-s3": true
-  "@remix-run/form-data-middleware": true
-  "@remix-run/form-data-parser": true
-  "@remix-run/fs": true
-  "@remix-run/headers": true
-  "@remix-run/html-template": true
-  "@remix-run/lazy-file": true
-  "@remix-run/logger-middleware": true
-  "@remix-run/method-override-middleware": true
-  "@remix-run/mime": true
-  "@remix-run/multipart-parser": true
-  "@remix-run/node-fetch-server": true
-  "@remix-run/response": true
-  "@remix-run/route-pattern": true
-  "@remix-run/session": true
-  "@remix-run/session-middleware": true
-  "@remix-run/session-storage-memcache": true
-  "@remix-run/session-storage-redis": true
-  "@remix-run/static-middleware": true
-  "@remix-run/tar-parser": true
-  "@remix-run/test": true
+  cpu-features: false
   esbuild: true
-  msw: true
-  pitlane: true
+  msgpackr-extract: false
+  msw: false
   prisma: true
-  remix: true
+  protobufjs: false
+  ssh2: false
 
 catalog:
   "@mcansh/http-helmet": ^0.13.2
@@ -73,18 +36,9 @@ catalog:
   remix: ^3.2.0
   tailwindcss: ^4.3.4
   typescript: ^7.0.2
-  vite: 8.3.5
+  vite: ^8.3.5
   vite-plugin-devtools-json: ^1.1.2
 
 catalogMode: strict
-
-overrides:
-  vite: "catalog:"
-
-peerDependencyRules:
-  allowAny:
-    - vite
-  allowedVersions:
-    vite: "*"
 
 shellEmulator: true

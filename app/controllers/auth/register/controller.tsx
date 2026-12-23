@@ -22,6 +22,7 @@ export const registerController = {
 							action={routes.auth.register.action.href()}
 							class="mx-auto flex h-full w-full max-w-md flex-col items-center justify-center space-y-6 px-8"
 						>
+							<h1 class="w-full text-2xl font-semibold text-gray-900">Register</h1>
 							{error && typeof error === "string" ? (
 								<div class="w-full text-center text-red-500">{error}</div>
 							) : null}
