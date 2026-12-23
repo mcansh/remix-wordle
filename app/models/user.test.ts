@@ -81,9 +81,58 @@ describe("password reset tokens", () => {
 
 	it("allows a retry after a failed delivery discards the undelivered token", async () => {
 		let first = await createPasswordResetToken("testuser@example.com")
-		await discardPasswordResetToken("testuser@example.com", first!.user.id, first!.token)
+		await discardPasswordResetToken(
+			"testuser@example.com",
+			first!.user.id,
+			first!.token,
+			first!.cooldownOwner,
+		)
 		expect(await resetPassword(first!.token, "brandnewpassword")).toBe(false)
 		let retry = await createPasswordResetToken("testuser@example.com")
 		expect(retry).toBeTruthy()
+	})
+
+	it("does not clear a newer cooldown when an older send fails", async () => {
+		let first = await createPasswordResetToken("testuser@example.com")
+		for (let key of getRedisKeys()) {
+			if (key.startsWith("password-reset-cooldown:")) {
+				await redis.del(key)
+			}
+		}
+		let second = await createPasswordResetToken("testuser@example.com")
+		await discardPasswordResetToken(
+			"testuser@example.com",
+			first!.user.id,
+			first!.token,
+			first!.cooldownOwner,
+		)
+		expect(await createPasswordResetToken("testuser@example.com")).toBeNull()
+		expect(second).toBeTruthy()
+	})
+
+	it("keeps both reset links when confirmation cannot replace the token pointer", async () => {
+		let first = await createPasswordResetToken("testuser@example.com")
+		await confirmPasswordResetDelivery(first!.user.id, first!.token)
+		for (let key of getRedisKeys()) {
+			if (key.startsWith("password-reset-cooldown:")) {
+				await redis.del(key)
+			}
+		}
+		let second = await createPasswordResetToken("testuser@example.com")
+		let originalSet = redis.set
+		redis.set = (async (key: string, value: string, ...args: Array<string | number>) => {
+			if (key.startsWith("password-reset-user:")) {
+				throw new Error("redis unavailable")
+			}
+			return originalSet(key, value, ...args)
+		}) as typeof redis.set
+		try {
+			await expect(confirmPasswordResetDelivery(second!.user.id, second!.token)).rejects.toThrow(
+				"redis unavailable",
+			)
+		} finally {
+			redis.set = originalSet
+		}
+		expect(await resetPassword(first!.token, "brandnewpassword")).toBe(true)
 	})
 })

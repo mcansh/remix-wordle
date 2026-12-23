@@ -21,6 +21,7 @@ import { robots } from "./controllers/robots.ts"
 import { sitemap } from "./controllers/sitemap.ts"
 import { stats } from "./controllers/stats.tsx"
 import { loadAuth } from "./middleware/auth.ts"
+import { loadEmail } from "./middleware/email.ts"
 import { htmlRobotsTag } from "./middleware/robots.ts"
 import { securityHeaders } from "./middleware/security.ts"
 import { routes } from "./routes.ts"
@@ -66,6 +67,7 @@ export const router = createRouter({
 		}),
 		htmlRobotsTag(),
 		loadAuth(),
+		loadEmail(),
 	],
 })
 

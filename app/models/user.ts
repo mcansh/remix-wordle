@@ -61,9 +61,10 @@ export async function createPasswordResetToken(email: string) {
 		return null
 	}
 
+	let cooldownOwner = randomBytes(16).toString("hex")
 	let cooldown = await redis.set(
 		passwordResetCooldownKey(email),
-		"1",
+		cooldownOwner,
 		"EX",
 		PASSWORD_RESET_COOLDOWN_SECONDS,
 		"NX",
@@ -76,26 +77,34 @@ export async function createPasswordResetToken(email: string) {
 	let tokenHash = hashPasswordResetToken(token)
 	await redis.set(`password-reset:${tokenHash}`, user.id, "EX", PASSWORD_RESET_TTL_SECONDS)
 
-	return { token, user }
+	return { token, user, cooldownOwner }
 }
 
 export async function confirmPasswordResetDelivery(userId: string, token: string) {
 	let tokenHash = hashPasswordResetToken(token)
 	let previousHash = await redis.get(passwordResetUserKey(userId))
+	await redis.set(passwordResetUserKey(userId), tokenHash, "EX", PASSWORD_RESET_TTL_SECONDS)
 	if (previousHash && previousHash !== tokenHash) {
 		await redis.del(`password-reset:${previousHash}`)
 	}
-	await redis.set(passwordResetUserKey(userId), tokenHash, "EX", PASSWORD_RESET_TTL_SECONDS)
 }
 
-export async function discardPasswordResetToken(email: string, userId: string, token: string) {
+export async function discardPasswordResetToken(
+	email: string,
+	userId: string,
+	token: string,
+	cooldownOwner: string,
+) {
 	let tokenHash = hashPasswordResetToken(token)
 	await redis.del(`password-reset:${tokenHash}`)
 	let currentHash = await redis.get(passwordResetUserKey(userId))
 	if (currentHash === tokenHash) {
 		await redis.del(passwordResetUserKey(userId))
 	}
-	await redis.del(passwordResetCooldownKey(email))
+	let cooldownKey = passwordResetCooldownKey(email)
+	if ((await redis.get(cooldownKey)) === cooldownOwner) {
+		await redis.del(cooldownKey)
+	}
 }
 
 export async function resetPassword(token: string, newPassword: string) {

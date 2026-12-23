@@ -12,7 +12,6 @@ import {
 import { routes } from "#app/routes.ts"
 import { getAppOrigin } from "#app/utils/app-origin.ts"
 import { normalizeEmail } from "#app/utils/auth-session.ts"
-import { getEmailFromAddress, getEmailTransport, sendEmail } from "#app/utils/email/index.ts"
 import { render } from "#app/utils/render.ts"
 
 const forgotPasswordSchema = f.object({
@@ -68,7 +67,7 @@ export const forgotPasswordController = {
 		},
 
 		async action(context) {
-			getEmailTransport()
+			context.email.assertReady()
 			let origin = getAppOrigin(context.url)
 
 			let parsed = s.parseSafe(forgotPasswordSchema, context.formData)
@@ -78,18 +77,32 @@ export const forgotPasswordController = {
 				if (ticket) {
 					let resetPath = routes.auth.resetPassword.index.href({ token: ticket.token })
 					let resetUrl = `${origin}${resetPath}`
+					let delivered = false
 					try {
-						await sendEmail({
+						await context.email.send({
 							to: ticket.user.email,
-							from: getEmailFromAddress(),
+							from: context.email.from,
 							subject: "Reset your Remix Wordle password",
 							text: `Reset your password with this link:\n${resetUrl}\n\nThis link expires in 1 hour.`,
 							html: `<p>Reset your password with this link:</p><p><a href="${resetUrl}">${resetUrl}</a></p><p>This link expires in 1 hour.</p>`,
 						})
-						await confirmPasswordResetDelivery(ticket.user.id, ticket.token)
+						delivered = true
 					} catch (error) {
-						await discardPasswordResetToken(email, ticket.user.id, ticket.token)
+						await discardPasswordResetToken(
+							email,
+							ticket.user.id,
+							ticket.token,
+							ticket.cooldownOwner,
+						)
 						console.error(error)
+					}
+
+					if (delivered) {
+						try {
+							await confirmPasswordResetDelivery(ticket.user.id, ticket.token)
+						} catch (error) {
+							console.error(error)
+						}
 					}
 				}
 			}
