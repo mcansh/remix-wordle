@@ -1,3 +1,4 @@
+import { UNSAFE_INLINE } from "@mcansh/http-helmet"
 import { asyncContext } from "remix/middleware/async-context"
 import { compression } from "remix/middleware/compression"
 import { csp } from "remix/middleware/csp"
@@ -46,7 +47,7 @@ export const router = createRouter({
 					defaultSrc: ["'none'"],
 					scriptSrc: ["'self'", `'nonce-${nonce}'`],
 					connectSrc: ["'self'", ...(process.env.NODE_ENV === "development" ? ["ws"] : [])],
-					styleSrc: ["'self'"],
+					styleSrc: ["'self'", ...(import.meta.env.DEV ? [UNSAFE_INLINE] : [])],
 					imgSrc: ["'self'", "https://cdn.usefathom.com"],
 				}
 			},
