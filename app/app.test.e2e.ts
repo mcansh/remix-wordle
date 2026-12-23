@@ -1,10 +1,11 @@
 import type { Page } from "playwright"
 import { expect } from "remix/assert"
 import { createTestServer } from "remix/node-fetch-server/test"
-import { beforeEach, describe, it } from "remix/test"
+import { before, beforeEach, describe, it } from "remix/test"
 import type { TestContext } from "remix/test"
 
-import { router } from "#app/router.ts"
+import type server from "#app/entry.server.ts"
+import { buildProductionServer, buildTimeoutMs } from "#test/build-production-server.ts"
 import { resetDbMocks } from "#test/mocks/db.ts"
 
 type Account = {
@@ -30,8 +31,26 @@ function uniqueAccount(): Account {
 	}
 }
 
+let app: typeof server
+
+before(
+	async () => {
+		await buildProductionServer("e2e")
+		let cwd = process.cwd()
+		try {
+			// The router resolves its static files relative to the server's working directory.
+			process.chdir(".cache/e2e")
+			let entry = new URL("../.cache/e2e/dist/ssr/index.js", import.meta.url)
+			app = (await import(entry.href)).default
+		} finally {
+			process.chdir(cwd)
+		}
+	},
+	{ timeout: buildTimeoutMs + 10_000 },
+)
+
 async function openApp(t: TestContext) {
-	return t.serve(await createTestServer(router.fetch))
+	return t.serve(await createTestServer(app.fetch))
 }
 
 async function register(page: Page, account: Account) {
@@ -57,14 +76,17 @@ async function submitGuess(page: Page, guess: string) {
 		throw new Error(`A guess is 5 letters, received ${guess}`)
 	}
 
-	let form = page.locator("#current-guess")
-	let inputs = form.getByLabel(/^letter \d$/)
-	for (let [index, letter] of letters.entries()) {
-		await inputs.nth(index).fill(letter)
-	}
+	let inputs = page.locator("#current-guess").getByLabel(/^letter \d$/)
+	await inputs.first().waitFor()
+	await page.waitForLoadState("networkidle")
+	await inputs.first().focus()
+	await page.keyboard.type(guess)
+	expect(await inputs.nth(4).inputValue()).toBe(letters[4])
 
 	await Promise.all([
-		page.waitForNavigation({ waitUntil: "domcontentloaded" }),
+		page.waitForResponse(
+			(response) => response.request().redirectedFrom()?.method() === "POST" && response.ok(),
+		),
 		page.getByRole("button", { name: "Submit Guess" }).click(),
 	])
 }
@@ -133,6 +155,34 @@ describe("player flows", () => {
 		await page.getByText(`The word was ${word}`).waitFor()
 	})
 
+	it("copies a winning board with mouse and keyboard activation", async (t) => {
+		let page = await openApp(t)
+		await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
+		await register(page, uniqueAccount())
+		await page.goto("/?cheat")
+		await submitGuess(page, await readRevealedWord(page))
+		let copy = page.getByRole("button", { name: "Copy to clipboard" }).and(page.locator(":enabled"))
+		await copy.waitFor()
+
+		for (let activation of ["click", "Enter", "Space"]) {
+			await page.evaluate(() => navigator.clipboard.writeText(""))
+			if (activation === "click") {
+				await copy.click()
+			} else {
+				await copy.press(activation)
+			}
+			await page.getByRole("button", { name: "Copied to clipboard" }).waitFor({ timeout: 3000 })
+			let text = await page.evaluate(() => navigator.clipboard.readText())
+			let lines = text.split("\n").map((line) => line.trim())
+			expect(lines).toEqual([
+				"Remix Wordle - 1/6",
+				"🟩 🟩 🟩 🟩 🟩",
+				...Array(5).fill("⬜️ ⬜️ ⬜️ ⬜️ ⬜️"),
+			])
+			await copy.waitFor({ timeout: 5000 })
+		}
+	})
+
 	it("plays a game through to a loss", async (t) => {
 		let page = await openApp(t)
 
@@ -142,9 +192,15 @@ describe("player flows", () => {
 		let misses = LOSS_GUESSES.filter((guess) => guess !== word).slice(0, 6)
 		expect(misses.length).toBe(6)
 
-		for (let guess of misses) {
-			await page.goto("/?cheat")
+		for (let [index, guess] of misses.entries()) {
 			await submitGuess(page, guess)
+			if (index < misses.length - 1) {
+				await page
+					.locator("input[readonly]:not([data-state=Blank])")
+					.nth(index * 5)
+					.waitFor()
+				expect(await page.locator("#current-guess").getByLabel("letter 1").inputValue()).toBe("")
+			}
 		}
 
 		await page.getByRole("heading", { name: "Game Summary" }).waitFor()
@@ -157,7 +213,6 @@ describe("player flows", () => {
 		await register(page, uniqueAccount())
 		await page.getByRole("button", { name: "Submit Guess" }).waitFor()
 		await submitGuess(page, "zzzzz")
-
 		await page.getByText("ZZZZZ is not a valid word").waitFor()
 	})
 })

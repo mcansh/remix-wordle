@@ -6,19 +6,19 @@ import { ROBOTS_NOINDEX, SITE_DESCRIPTION } from "#app/constants.ts"
 import { router as appRouter } from "#app/router.ts"
 import { assertContains } from "#test/helpers.ts"
 
-import { htmlRobotsTag, isHtmlContentType } from "./robots.ts"
+import { htmlHeaders, isHtmlContentType } from "./html-headers.ts"
 
 function createNext(response: Response) {
 	return mock.fn(() => Promise.resolve(response))
 }
 
-type RobotsMiddleware = ReturnType<typeof htmlRobotsTag>
+type HtmlHeadersMiddleware = ReturnType<typeof htmlHeaders>
 
-function invokeHtmlRobotsTag(next: ReturnType<typeof createNext>) {
-	let middleware = htmlRobotsTag()
+function invokeHtmlHeaders(next: ReturnType<typeof createNext>) {
+	let middleware = htmlHeaders()
 	return middleware(
-		{} as unknown as Parameters<RobotsMiddleware>[0],
-		next as unknown as Parameters<RobotsMiddleware>[1],
+		{} as unknown as Parameters<HtmlHeadersMiddleware>[0],
+		next as unknown as Parameters<HtmlHeadersMiddleware>[1],
 	)
 }
 
@@ -46,7 +46,7 @@ describe("isHtmlContentType", () => {
 	})
 })
 
-describe("htmlRobotsTag", () => {
+describe("htmlHeaders", () => {
 	it("sets X-Robots-Tag on HTML responses", async () => {
 		let next = createNext(
 			new Response("<html></html>", {
@@ -54,11 +54,25 @@ describe("htmlRobotsTag", () => {
 			}),
 		)
 
-		let result = await invokeHtmlRobotsTag(next)
+		let result = await invokeHtmlHeaders(next)
 
 		assertResponse(result)
 		expect(result.headers.get("X-Robots-Tag")).toBe(ROBOTS_NOINDEX)
 		expect(await result.text()).toBe("<html></html>")
+	})
+
+	it("preserves an explicit cache policy while defaulting the robots tag", async () => {
+		let result = await invokeHtmlHeaders(
+			createNext(
+				new Response("private page", {
+					headers: { "Content-Type": "text/html", "Cache-Control": "no-store" },
+				}),
+			),
+		)
+
+		assertResponse(result)
+		expect(result.headers.get("Cache-Control")).toBe("no-store")
+		expect(result.headers.get("X-Robots-Tag")).toBe(ROBOTS_NOINDEX)
 	})
 
 	it("keeps an X-Robots-Tag the page already set", async () => {
@@ -71,7 +85,7 @@ describe("htmlRobotsTag", () => {
 			}),
 		)
 
-		let result = await invokeHtmlRobotsTag(next)
+		let result = await invokeHtmlHeaders(next)
 
 		assertResponse(result)
 		expect(result.headers.get("X-Robots-Tag")).toBe("index, follow")
@@ -80,7 +94,7 @@ describe("htmlRobotsTag", () => {
 	it("does not set X-Robots-Tag on plain text API responses", async () => {
 		let next = createNext(new Response("OK"))
 
-		let result = await invokeHtmlRobotsTag(next)
+		let result = await invokeHtmlHeaders(next)
 
 		assertResponse(result)
 		expect(result.headers.get("X-Robots-Tag")).toBeNull()
@@ -90,7 +104,7 @@ describe("htmlRobotsTag", () => {
 	it("does not set X-Robots-Tag on JSON API responses", async () => {
 		let next = createNext(Response.json({ ok: true }))
 
-		let result = await invokeHtmlRobotsTag(next)
+		let result = await invokeHtmlHeaders(next)
 
 		assertResponse(result)
 		expect(result.headers.get("X-Robots-Tag")).toBeNull()
@@ -103,7 +117,7 @@ describe("htmlRobotsTag", () => {
 			}),
 		)
 
-		let result = await invokeHtmlRobotsTag(next)
+		let result = await invokeHtmlHeaders(next)
 
 		assertResponse(result)
 		expect(result.headers.get("X-Robots-Tag")).toBeNull()
@@ -111,7 +125,7 @@ describe("htmlRobotsTag", () => {
 
 	it("applies the header through a real router only to HTML", async () => {
 		let router = createRouter({
-			middleware: [htmlRobotsTag()],
+			middleware: [htmlHeaders()],
 		})
 
 		router.map("*", (context) => {
@@ -130,14 +144,17 @@ describe("htmlRobotsTag", () => {
 
 		let html = await router.fetch(new Request("http://localhost/login"))
 		expect(html.headers.get("X-Robots-Tag")).toBe(ROBOTS_NOINDEX)
+		expect(html.headers.get("Cache-Control")).toBe("private")
 		expect(html.headers.get("Content-Type")).toMatch(/text\/html/i)
 
 		let api = await router.fetch(new Request("http://localhost/api"))
 		expect(api.headers.get("X-Robots-Tag")).toBeNull()
+		expect(api.headers.get("Cache-Control")).toBeNull()
 		expect(api.headers.get("Content-Type")).toMatch(/application\/json/i)
 
 		let asset = await router.fetch(new Request("http://localhost/app.css"))
 		expect(asset.headers.get("X-Robots-Tag")).toBeNull()
+		expect(asset.headers.get("Cache-Control")).toBeNull()
 		expect(asset.headers.get("Content-Type")).toMatch(/text\/css/i)
 	})
 })

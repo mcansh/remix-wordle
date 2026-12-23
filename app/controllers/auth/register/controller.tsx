@@ -6,7 +6,6 @@ import { Document } from "#app/components/document.tsx"
 import { flashRegisterError } from "#app/controllers/auth/flash.ts"
 import { createUser, getUserByEmail, joinSchema } from "#app/models/user.ts"
 import { routes } from "#app/routes.ts"
-import { render } from "#app/utils/render.ts"
 
 export const registerController = {
 	actions: {
@@ -14,7 +13,7 @@ export const registerController = {
 			let session = context.session
 			let error = session.get("error")
 
-			return render(
+			return context.render(
 				<Document url={context.url} head={<title>Register - Remix Wordle</title>}>
 					<main class="h-dvh">
 						<form

@@ -34,6 +34,7 @@ describe("logged-out landing page", () => {
 
 		expect(response.status).toBe(200)
 		expect(response.headers.get("Content-Type")).toMatch(/text\/html/i)
+		expect(response.headers.get("Cache-Control")).toBe("private")
 		expect(response.headers.get("X-Robots-Tag")).toBe(ROBOTS_INDEX)
 
 		let html = await response.text()

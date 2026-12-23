@@ -12,7 +12,6 @@ import {
 import { routes } from "#app/routes.ts"
 import { getAppOrigin } from "#app/utils/app-origin.ts"
 import { normalizeEmail } from "#app/utils/auth-session.ts"
-import { render } from "#app/utils/render.ts"
 
 const forgotPasswordSchema = f.object({
 	email: f.field(s.string().pipe(email())),
@@ -24,7 +23,7 @@ const GENERIC_CONFIRMATION =
 export const forgotPasswordController = {
 	actions: {
 		index(context) {
-			return render(
+			return context.render(
 				<Document url={context.url} head={<title>Forgot Password - Remix Wordle</title>}>
 					<main class="h-dvh">
 						<form
@@ -107,7 +106,7 @@ export const forgotPasswordController = {
 				}
 			}
 
-			return render(
+			return context.render(
 				<Document url={context.url} head={<title>Forgot Password - Remix Wordle</title>}>
 					<main class="h-dvh">
 						<div class="mx-auto flex h-full w-full max-w-md flex-col items-center justify-center space-y-6 px-8">

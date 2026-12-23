@@ -5,7 +5,6 @@ import { Document } from "#app/components/document.tsx"
 import { flashResetPasswordError } from "#app/controllers/auth/flash.ts"
 import { resetPassword, resetPasswordSchema } from "#app/models/user.ts"
 import type { routes } from "#app/routes.ts"
-import { render } from "#app/utils/render.ts"
 
 import { ResetPasswordConfirmed } from "./confirmed-page.tsx"
 import { ResetPasswordForm } from "./reset-page.tsx"
@@ -17,7 +16,7 @@ export const resetPasswordController = {
 			let token = context.params.token
 			let error = session.get("error")
 
-			return render(
+			return context.render(
 				<Document url={context.url} head={<title>Reset Password - Remix Wordle</title>}>
 					<ResetPasswordForm token={token} error={error} />
 				</Document>,
@@ -53,7 +52,7 @@ export const resetPasswordController = {
 				)
 			}
 
-			return render(
+			return context.render(
 				<Document url={context.url} head={<title>Reset Password - Remix Wordle</title>}>
 					<ResetPasswordConfirmed />
 				</Document>,

@@ -3,12 +3,11 @@ import type { Controller } from "remix/router"
 
 import { Document } from "#app/components/document.tsx"
 import { routes } from "#app/routes.ts"
-import { render } from "#app/utils/render.ts"
 
 export const logoutController = {
 	actions: {
 		index(context) {
-			return render(
+			return context.render(
 				<Document url={context.url} head={<title>Logout - Remix Wordle</title>}>
 					<main class="h-dvh">
 						<form

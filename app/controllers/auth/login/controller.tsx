@@ -7,7 +7,6 @@ import { Document } from "#app/components/document.tsx"
 import { flashLoginRequestError } from "#app/controllers/auth/flash.ts"
 import { getPostAuthRedirect, getReturnToQuery, passwordProvider } from "#app/middleware/auth.ts"
 import { routes } from "#app/routes.ts"
-import { render } from "#app/utils/render.ts"
 
 export const loginController = {
 	actions: {
@@ -54,7 +53,7 @@ export const loginController = {
 				returnTo ? { searchParams: { returnTo } } : undefined,
 			)
 
-			return render(
+			return context.render(
 				<Document url={context.url} head={<title>Login - Remix Wordle</title>}>
 					<main class="h-dvh">
 						<form
