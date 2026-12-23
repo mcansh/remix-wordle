@@ -11,18 +11,26 @@ try {
 	loadEnvFile(".env")
 } catch {}
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig((config) => ({
 	server: { port: 44100 },
 	plugins: [
 		remix(),
 		devtoolsJson(),
 		tailwindcss(),
 		svgSprite(),
-		mode === "e2e" && buildWithMockDatabase(),
+		buildWithMockDatabase({ enabled: config.mode === "e2e" }),
 	],
 }))
 
-function buildWithMockDatabase(): Plugin {
+function buildWithMockDatabase({ enabled }: { enabled?: boolean } = {}): Plugin {
+	if (enabled !== true) {
+		return {
+			name: "build-with-mock-database",
+			apply: "build",
+			enforce: "post",
+		}
+	}
+
 	return {
 		name: "build-with-mock-database",
 		apply: "build",
