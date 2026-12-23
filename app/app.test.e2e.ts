@@ -285,4 +285,28 @@ describe("player flows", () => {
 		await submitGuess(page, "zzzzz")
 		await page.getByText("ZZZZZ is not a valid word").waitFor()
 	})
+
+	it("keeps focus on Backspace when later letters are filled", async (t) => {
+		let page = await openApp(t)
+
+		await register(page, uniqueAccount())
+		await page.getByRole("button", { name: "Submit Guess" }).waitFor()
+
+		let inputs = page.locator("#current-guess").getByLabel(/^letter \d$/)
+		await inputs.first().waitFor()
+		await page.waitForLoadState("networkidle")
+		await inputs.first().focus()
+		await page.keyboard.type("abc")
+		expect(await inputs.nth(2).inputValue()).toBe("c")
+
+		await inputs.nth(1).click()
+		await page.keyboard.press("Backspace")
+
+		expect(await inputs.nth(0).inputValue()).toBe("a")
+		expect(await inputs.nth(1).inputValue()).toBe("")
+		expect(await inputs.nth(2).inputValue()).toBe("c")
+		expect(await page.evaluate(() => document.activeElement?.getAttribute("aria-label"))).toBe(
+			"letter 2",
+		)
+	})
 })

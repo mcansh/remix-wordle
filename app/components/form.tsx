@@ -12,6 +12,17 @@ type GuessFormProps = {
 	cheat?: boolean
 }
 
+function hasFilledLetterAfter(input: HTMLInputElement) {
+	let sibling = input.nextElementSibling
+	while (sibling) {
+		if (sibling instanceof HTMLInputElement && sibling.type === "text" && sibling.value !== "") {
+			return true
+		}
+		sibling = sibling.nextElementSibling
+	}
+	return false
+}
+
 export const GuessForm = clientEntry(
 	import.meta.url,
 	function GuessForm(handle: Handle<GuessFormProps>) {
@@ -30,15 +41,23 @@ export const GuessForm = clientEntry(
 							if (event.key === "Backspace") {
 								let focusedInput = event.currentTarget.querySelector("input:focus")
 								if (focusedInput instanceof HTMLInputElement) {
-									focusedInput.value = ""
+									let filledLetterLater = hasFilledLetterAfter(focusedInput)
+									if (focusedInput.value !== "") {
+										focusedInput.value = ""
+									}
+									event.preventDefault()
+									if (filledLetterLater) {
+										return
+									}
+									if (focusedInput.previousElementSibling) {
+										let previousInput = focusedInput.previousElementSibling
+										if (previousInput instanceof HTMLInputElement) {
+											previousInput.select()
+										}
+									}
+									return
 								}
 								event.preventDefault()
-								if (focusedInput?.previousElementSibling) {
-									let previousInput = focusedInput.previousElementSibling
-									if (previousInput instanceof HTMLInputElement) {
-										previousInput.select()
-									}
-								}
 							}
 						}),
 						on("input", (event) => {
