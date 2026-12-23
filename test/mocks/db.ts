@@ -191,6 +191,24 @@ export const redis = {
 		redisTtls.delete(key)
 		return value
 	}),
+	eval: createMock(
+		async (
+			_script: string,
+			_keyCount: number,
+			pointerKey: string,
+			tokenHash: string,
+			ttl: string | number,
+		) => {
+			let previous = redisStore.get(pointerKey) ?? null
+			redisStore.set(pointerKey, String(tokenHash))
+			redisTtls.set(pointerKey, Number(ttl))
+			if (previous && previous !== tokenHash) {
+				redisStore.delete(`password-reset:${previous}`)
+				redisTtls.delete(`password-reset:${previous}`)
+			}
+			return previous
+		},
+	),
 	setEx: createMock(async (key: string, ttl: number, value: string) => {
 		redisStore.set(key, String(value))
 		redisTtls.set(key, ttl)
@@ -235,6 +253,7 @@ const mocks = [
 	redis.set,
 	redis.del,
 	redis.getdel,
+	redis.eval,
 	redis.setEx,
 	redis.expire,
 	redis.ttl,

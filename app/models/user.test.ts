@@ -119,20 +119,43 @@ describe("password reset tokens", () => {
 			}
 		}
 		let second = await createPasswordResetToken("testuser@example.com")
-		let originalSet = redis.set
-		redis.set = (async (key: string, value: string, ...args: Array<string | number>) => {
-			if (key.startsWith("password-reset-user:")) {
-				throw new Error("redis unavailable")
-			}
-			return originalSet(key, value, ...args)
-		}) as typeof redis.set
+		let originalEval = redis.eval
+		redis.eval = (async () => {
+			throw new Error("redis unavailable")
+		}) as unknown as typeof redis.eval
 		try {
 			await expect(confirmPasswordResetDelivery(second!.user.id, second!.token)).rejects.toThrow(
 				"redis unavailable",
 			)
 		} finally {
-			redis.set = originalSet
+			redis.eval = originalEval
 		}
 		expect(await resetPassword(first!.token, "brandnewpassword")).toBe(true)
+	})
+
+	it("leaves one delivered reset token when confirmations overlap", async () => {
+		let first = await createPasswordResetToken("testuser@example.com")
+		await confirmPasswordResetDelivery(first!.user.id, first!.token)
+		for (let key of getRedisKeys()) {
+			if (key.startsWith("password-reset-cooldown:")) {
+				await redis.del(key)
+			}
+		}
+		let second = await createPasswordResetToken("testuser@example.com")
+		for (let key of getRedisKeys()) {
+			if (key.startsWith("password-reset-cooldown:")) {
+				await redis.del(key)
+			}
+		}
+		let third = await createPasswordResetToken("testuser@example.com")
+		await Promise.all([
+			confirmPasswordResetDelivery(second!.user.id, second!.token),
+			confirmPasswordResetDelivery(third!.user.id, third!.token),
+		])
+
+		let secondWorks = await resetPassword(second!.token, "brandnewpassword")
+		let thirdWorks = await resetPassword(third!.token, "anotherpassword")
+		expect(secondWorks !== thirdWorks).toBe(true)
+		expect(await resetPassword(first!.token, "brandnewpassword")).toBe(false)
 	})
 })

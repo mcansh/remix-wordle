@@ -80,13 +80,24 @@ export async function createPasswordResetToken(email: string) {
 	return { token, user, cooldownOwner }
 }
 
+const REPLACE_PASSWORD_RESET_POINTER = `
+local previous = redis.call("GET", KEYS[1])
+redis.call("SET", KEYS[1], ARGV[1], "EX", ARGV[2])
+if previous and previous ~= ARGV[1] then
+	redis.call("DEL", "password-reset:" .. previous)
+end
+return previous
+`
+
 export async function confirmPasswordResetDelivery(userId: string, token: string) {
 	let tokenHash = hashPasswordResetToken(token)
-	let previousHash = await redis.get(passwordResetUserKey(userId))
-	await redis.set(passwordResetUserKey(userId), tokenHash, "EX", PASSWORD_RESET_TTL_SECONDS)
-	if (previousHash && previousHash !== tokenHash) {
-		await redis.del(`password-reset:${previousHash}`)
-	}
+	await redis.eval(
+		REPLACE_PASSWORD_RESET_POINTER,
+		1,
+		passwordResetUserKey(userId),
+		tokenHash,
+		PASSWORD_RESET_TTL_SECONDS,
+	)
 }
 
 export async function discardPasswordResetToken(
