@@ -9,7 +9,7 @@ import { after, before, describe, it } from "remix/test"
 import { buildProductionServer, buildTimeoutMs, productionEnv } from "./build-production-server.ts"
 
 const browserScriptPattern = /^\/assets\/entry\.browser-[A-Za-z0-9_-]+\.js$/
-const stylesheetPattern = /^\/assets\/entry-[A-Za-z0-9_-]+\.css$/
+const stylesheetPattern = /^\/assets\/app-[A-Za-z0-9_-]+\.css$/
 const readyTimeoutMs = 10_000
 const requestTimeoutMs = 5_000
 const stopTimeoutMs = 5_000

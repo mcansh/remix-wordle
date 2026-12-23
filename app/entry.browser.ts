@@ -1,8 +1,6 @@
 import { revalidate } from "pitlane/vite-plugin-remix/hmr"
 import { run } from "remix/component"
 
-import "#app/app.css"
-
 const app = run({
 	async loadModule(moduleUrl, exportName) {
 		let hrefs = moduleUrl.startsWith("[") ? (JSON.parse(moduleUrl) as Array<string>) : [moduleUrl]
