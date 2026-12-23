@@ -1,6 +1,7 @@
 import { expect } from "remix/assert"
 import { describe, it } from "remix/test"
 
+import { ROBOTS_INDEX, ROBOTS_NOINDEX } from "#app/constants.ts"
 import { router } from "#app/router.ts"
 import {
 	assertContains,
@@ -196,6 +197,59 @@ describe("auth handlers", () => {
 		})
 	})
 
+	describe("GET /logout", () => {
+		it("renders a logout form that posts to itself for logged-out visitors", async () => {
+			let response = await router.fetch("https://wordle.mcan.sh/logout")
+			expect(response.status).toBe(200)
+			let html = await response.text()
+			assertContains(html, `<h1 class="w-full text-2xl font-semibold text-gray-900">Logout</h1>`)
+			assertContains(html, `method="POST"`)
+			assertContains(html, `action="/logout"`)
+			assertContains(html, "Log out")
+		})
+
+		it("sends private, noindex headers like the login page", async () => {
+			let response = await router.fetch("https://wordle.mcan.sh/logout")
+			expect(response.headers.get("Cache-Control")).toBe("private")
+			expect(response.headers.get("X-Robots-Tag")).toBe(ROBOTS_NOINDEX)
+
+			let html = await response.text()
+			assertContains(html, `<title>Logout - Remix Wordle</title>`)
+			assertContains(html, `name="robots"`)
+			assertContains(html, ROBOTS_NOINDEX)
+			assertNotContains(html, ROBOTS_INDEX)
+		})
+
+		it("does not log out an authenticated visitor", async () => {
+			let loginResponse = await router.fetch("https://wordle.mcan.sh/login", {
+				method: "POST",
+				body: new URLSearchParams({
+					email: "testuser@example.com",
+					password: "mytestaccountpassword",
+				}),
+				redirect: "manual",
+			})
+			let sessionCookie = getSessionCookie(loginResponse)!
+
+			let logoutPage = await router.fetch(
+				requestWithSession("https://wordle.mcan.sh/logout", sessionCookie),
+			)
+			expect(logoutPage.status).toBe(200)
+			let logoutHtml = await logoutPage.text()
+			assertContains(logoutHtml, `action="/logout"`)
+
+			let home = await router.fetch(
+				requestWithSession(
+					"https://wordle.mcan.sh/",
+					getSessionCookie(logoutPage) ?? sessionCookie,
+				),
+			)
+			let homeHtml = await home.text()
+			assertContains(homeHtml, "Submit Guess")
+			assertNotContains(homeHtml, "How to play")
+		})
+	})
+
 	describe("POST /logout", () => {
 		it("redirects to home after logout", async () => {
 			let response = await router.fetch("https://wordle.mcan.sh/logout", {
@@ -227,6 +281,37 @@ describe("auth handlers", () => {
 			expect(logoutResponse.status).toBe(302)
 			let updatedCookie = getSessionCookie(logoutResponse)
 			expect(updatedCookie).not.toBeNull()
+		})
+
+		it("logs the user out so home shows the landing page", async () => {
+			let loginResponse = await router.fetch("https://wordle.mcan.sh/login", {
+				method: "POST",
+				body: new URLSearchParams({
+					email: "testuser@example.com",
+					password: "mytestaccountpassword",
+				}),
+				redirect: "manual",
+			})
+			let sessionCookie = getSessionCookie(loginResponse)!
+
+			let logoutResponse = await router.fetch(
+				requestWithSession("https://wordle.mcan.sh/logout", sessionCookie, {
+					method: "POST",
+					redirect: "manual",
+				}),
+			)
+			expect(logoutResponse.status).toBe(302)
+			expect(logoutResponse.headers.get("Location")).toBe("/")
+
+			let home = await router.fetch(
+				requestWithSession(
+					"https://wordle.mcan.sh/",
+					getSessionCookie(logoutResponse) ?? sessionCookie,
+				),
+			)
+			let homeHtml = await home.text()
+			assertContains(homeHtml, "How to play")
+			assertNotContains(homeHtml, "Submit Guess")
 		})
 	})
 
