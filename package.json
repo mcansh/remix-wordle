@@ -21,6 +21,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@aws-sdk/client-sesv2": "catalog:",
 		"@mcansh/http-helmet": "catalog:",
 		"@prisma/adapter-pg": "catalog:",
 		"@prisma/client": "catalog:",

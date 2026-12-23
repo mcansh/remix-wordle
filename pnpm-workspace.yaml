@@ -9,6 +9,7 @@ allowBuilds:
   ssh2: false
 
 catalog:
+  "@aws-sdk/client-sesv2": ^3.1196.0
   "@mcansh/http-helmet": ^0.13.2
   "@mcansh/vite-plugin-svg-sprite": ^0.7.1
   "@mswjs/http-middleware": ^0.10.3

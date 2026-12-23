@@ -84,7 +84,7 @@ export const forgotPasswordController = {
 							from: context.email.from,
 							subject: "Reset your Remix Wordle password",
 							text: `Reset your password with this link:\n${resetUrl}\n\nThis link expires in 1 hour.`,
-							html: `<p>Reset your password with this link:</p><p><a href="${resetUrl}">${resetUrl}</a></p><p>This link expires in 1 hour.</p>`,
+							html: `<p>Reset your password with this link:</p><p><a ses:no-track href="${resetUrl}">${resetUrl}</a></p><p>This link expires in 1 hour.</p>`,
 						})
 						delivered = true
 					} catch (error) {
