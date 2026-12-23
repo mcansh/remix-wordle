@@ -4,11 +4,13 @@ import { csp } from "remix/middleware/csp"
 import { formData } from "remix/middleware/form-data"
 import { logger } from "remix/middleware/logger"
 import { methodOverride } from "remix/middleware/method-override"
+import { render } from "remix/middleware/render"
 import { session } from "remix/middleware/session"
 import { staticFiles } from "remix/middleware/static"
 import type { RouterContext } from "remix/router"
 import { createRouter } from "remix/router"
 
+import { assets } from "./assets.ts"
 import { auth } from "./controllers/auth/controller.tsx"
 import { forgotPasswordController } from "./controllers/auth/forgot-password/controller.tsx"
 import { loginController } from "./controllers/auth/login/controller.tsx"
@@ -22,7 +24,7 @@ import { sitemap } from "./controllers/sitemap.ts"
 import { stats } from "./controllers/stats.tsx"
 import { loadAuth } from "./middleware/auth.ts"
 import { loadEmail } from "./middleware/email.ts"
-import { htmlRobotsTag } from "./middleware/robots.ts"
+import { htmlHeaders } from "./middleware/html-headers.ts"
 import { securityHeaders } from "./middleware/security.ts"
 import { routes } from "./routes.ts"
 import { redactResetToken } from "./utils/redact-reset-token.ts"
@@ -57,6 +59,7 @@ export const router = createRouter({
 				}
 			},
 		}),
+		render({ assets, onError: console.error }),
 		securityHeaders({
 			"X-Content-Type-Options": "nosniff",
 			"X-DNS-Prefetch-Control": "on",
@@ -65,7 +68,7 @@ export const router = createRouter({
 			"Strict-Transport-Security": true,
 			"Referrer-Policy": "strict-origin-when-cross-origin",
 		}),
-		htmlRobotsTag(),
+		htmlHeaders(),
 		loadAuth(),
 		loadEmail(),
 	],
