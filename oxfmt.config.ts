@@ -1,9 +1,9 @@
 import { defineConfig } from "oxfmt"
 
-import { IGNORE_PATTERNS } from "./oxlint.config.ts"
+import { SHARED_IGNORE_PATTERNS } from "./oxlint.config.ts"
 
 export default defineConfig({
-	ignorePatterns: IGNORE_PATTERNS,
+	ignorePatterns: SHARED_IGNORE_PATTERNS,
 	sortImports: true,
 	sortPackageJson: true,
 	sortTailwindcss: true,

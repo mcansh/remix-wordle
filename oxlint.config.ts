@@ -1,7 +1,7 @@
 import type { OxlintConfig } from "oxlint"
 import { defineConfig } from "oxlint"
 
-export const IGNORE_PATTERNS = [
+export const SHARED_IGNORE_PATTERNS = [
 	".agent/**",
 	".agents/**",
 	".claude/**",
@@ -18,7 +18,6 @@ export const IGNORE_PATTERNS = [
 	"node_modules/**",
 	"pnpm-lock.yaml",
 	"pnpm-workspace.yaml",
-	"tools/oxlint/anti-slop/**",
 	"dist/**",
 ] as const satisfies OxlintConfig["ignorePatterns"]
 
@@ -35,8 +34,8 @@ export default defineConfig({
 	env: {
 		builtin: true,
 	},
-	ignorePatterns: IGNORE_PATTERNS,
-	jsPlugins: [{ name: "anti-slop", specifier: "./tools/oxlint/anti-slop/index.ts" }],
+	ignorePatterns: [...SHARED_IGNORE_PATTERNS, "tools/oxlint/anti-slop/**"],
+	jsPlugins: ["./tools/oxlint/anti-slop/index.ts"],
 	options: {
 		typeAware: true,
 	},
