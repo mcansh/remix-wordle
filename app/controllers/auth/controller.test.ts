@@ -38,8 +38,10 @@ function assertLogoutMenu(html: string) {
 	let popover = logoutMenuPopover(html)
 	expect(popover).not.toBeNull()
 	assertContains(popover!.attributes, `popover="auto"`)
+	assertContains(popover!.contents, `href="/stats"`)
+	assertContains(popover!.contents, ">Stats</a>")
 	expect(logoutFormCount(popover!.contents)).toBe(1)
-	assertContains(popover!.contents, `<button type="submit">Log out</button>`)
+	assertContains(popover!.contents, `>Log out</button>`)
 	expect(logoutFormCount(html)).toBe(1)
 }
 

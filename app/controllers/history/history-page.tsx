@@ -3,7 +3,6 @@ import type { Handle } from "remix/component"
 
 import { Document } from "#app/components/document.tsx"
 import { LogoutMenu } from "#app/components/logout-menu.tsx"
-import { StatsLink } from "#app/components/stats-link.tsx"
 import type { Prisma } from "#app/generated/prisma/client.ts"
 import { routes } from "#app/routes.ts"
 
@@ -52,7 +51,6 @@ export function HistoricalGameList(
 							<div class="flex items-center justify-between gap-4">
 								<h1 class="text-base leading-6 font-semibold text-gray-900">History</h1>
 								<div class="flex items-center gap-3">
-									<StatsLink />
 									<LogoutMenu />
 								</div>
 							</div>

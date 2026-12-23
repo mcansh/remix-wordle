@@ -109,6 +109,7 @@ async function openLogoutMenu(page: Page) {
 	let logOut = menu.getByRole("button", { name: "Log out" })
 	await trigger.click()
 	await logOut.waitFor()
+	await menu.getByRole("link", { name: "Stats" }).waitFor()
 	expect(await menu.evaluate((element) => element.matches(":popover-open"))).toBe(true)
 
 	let viewport = page.viewportSize()!
@@ -181,6 +182,19 @@ describe("player flows", () => {
 		await page.getByRole("heading", { name: "How to play" }).waitFor()
 		await page.getByRole("link", { name: "Log in" }).waitFor()
 		expect(await page.getByRole("button", { name: "Menu", exact: true }).count()).toBe(0)
+	})
+
+	it("opens stats from the header menu", async (t) => {
+		let page = await openApp(t)
+
+		await login(page, FIXTURE_ACCOUNT)
+		await page.getByRole("button", { name: "Submit Guess" }).waitFor()
+		await openLogoutMenu(page)
+		await page.locator("#logout-menu").getByRole("link", { name: "Stats" }).click()
+
+		await page.getByRole("heading", { name: "Statistics" }).waitFor()
+		await page.getByRole("link", { name: "Play" }).waitFor()
+		expect(new URL(page.url()).pathname).toBe("/stats")
 	})
 
 	it("keeps the open header menu inside a 390px viewport", async (t) => {
