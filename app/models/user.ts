@@ -81,6 +81,9 @@ export async function createPasswordResetToken(email: string) {
 }
 
 const REPLACE_PASSWORD_RESET_POINTER = `
+if redis.call("EXISTS", "password-reset:" .. ARGV[1]) == 0 then
+	return redis.call("GET", KEYS[1])
+end
 local previous = redis.call("GET", KEYS[1])
 redis.call("SET", KEYS[1], ARGV[1], "EX", ARGV[2])
 if previous and previous ~= ARGV[1] then

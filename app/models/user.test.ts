@@ -158,4 +158,19 @@ describe("password reset tokens", () => {
 		expect(secondWorks !== thirdWorks).toBe(true)
 		expect(await resetPassword(first!.token, "brandnewpassword")).toBe(false)
 	})
+
+	it("keeps the latest reset token when an older confirmation is replayed", async () => {
+		let first = await createPasswordResetToken("testuser@example.com")
+		await confirmPasswordResetDelivery(first!.user.id, first!.token)
+		for (let key of getRedisKeys()) {
+			if (key.startsWith("password-reset-cooldown:")) {
+				await redis.del(key)
+			}
+		}
+		let second = await createPasswordResetToken("testuser@example.com")
+		await confirmPasswordResetDelivery(second!.user.id, second!.token)
+		await confirmPasswordResetDelivery(first!.user.id, first!.token)
+		expect(await resetPassword(first!.token, "brandnewpassword")).toBe(false)
+		expect(await resetPassword(second!.token, "brandnewpassword")).toBe(true)
+	})
 })

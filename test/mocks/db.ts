@@ -199,6 +199,9 @@ export const redis = {
 			tokenHash: string,
 			ttl: string | number,
 		) => {
+			if (!redisStore.has(`password-reset:${tokenHash}`)) {
+				return redisStore.get(pointerKey) ?? null
+			}
 			let previous = redisStore.get(pointerKey) ?? null
 			redisStore.set(pointerKey, String(tokenHash))
 			redisTtls.set(pointerKey, Number(ttl))
