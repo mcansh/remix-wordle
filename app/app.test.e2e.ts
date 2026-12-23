@@ -1,12 +1,14 @@
 import type { Page } from "playwright"
 import { expect } from "remix/assert"
 import { createTestServer } from "remix/node-fetch-server/test"
-import { before, beforeEach, describe, it } from "remix/test"
 import type { TestContext } from "remix/test"
+import { before, beforeEach, describe, it } from "remix/test"
 
 import type server from "#app/entry.server.ts"
 import { buildProductionServer, buildTimeoutMs } from "#test/build-production-server.ts"
 import { resetDbMocks } from "#test/mocks/db.ts"
+
+import { segmenter } from "./utils/game.ts"
 
 type Account = {
 	email: string
@@ -50,7 +52,7 @@ before(
 )
 
 async function openApp(t: TestContext) {
-	return t.serve(await createTestServer(app.fetch))
+	return t.serve(await createTestServer((request) => app.fetch(request)))
 }
 
 async function register(page: Page, account: Account) {
@@ -71,7 +73,7 @@ async function login(page: Page, account: Account) {
 }
 
 async function submitGuess(page: Page, guess: string) {
-	let letters = [...guess]
+	let letters = Array.from(segmenter.segment(guess), ({ segment }) => segment)
 	if (letters.length !== 5) {
 		throw new Error(`A guess is 5 letters, received ${guess}`)
 	}
