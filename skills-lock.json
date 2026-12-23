@@ -1,19 +1,21 @@
 {
-	"version": 1,
 	"skills": {
 		"pitlane": {
-			"source": "pitlane-tools/templates",
-			"sourceType": "github",
+			"commit": "6107de43ebd3582613c086ae801bcb1e7080fc61",
+			"computedHash": "35290c563435cdf11de2bfc38d8a2f91b9977956a20ba9c94cbff525a578e430",
+			"installMode": "copy",
 			"skillPath": "cloudflare/.agents/skills/pitlane/SKILL.md",
-			"computedHash": "3459a85a9623104d1947b94863d3fed2e2ed0dc7ca312283147ba5e76c31f12c",
-			"installMode": "copy"
+			"source": "pitlane-tools/templates",
+			"sourceType": "github"
 		},
 		"remix": {
-			"source": "remix-run/remix",
-			"sourceType": "github",
+			"commit": "28ad6c994d52a862484341a0626d96fe1bef71fc",
+			"computedHash": "7d3081cd2e9f68372a5e8eacd99e80cebab605a4013f53fdfe92cf7e8c08bf76",
+			"installMode": "copy",
 			"skillPath": ".agents/skills/remix/SKILL.md",
-			"computedHash": "56aad49331285a2bd92ca421b6064f21a3d645f3ca107e8ee6b25d3fd418faa0",
-			"installMode": "copy"
+			"source": "remix-run/remix",
+			"sourceType": "github"
 		}
-	}
+	},
+	"version": 2
 }
