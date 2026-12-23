@@ -27,7 +27,7 @@ export function Document(handle: Handle<DocumentProps>) {
 					<meta name="robots" content={robots} />
 					<meta name="description" content={SITE_DESCRIPTION} />
 					{stylesheets.map((href) => (
-						<link key={href} rel="stylesheet" href={href} />
+						<link key={href} rel="stylesheet" href={href} nonce={nonce} />
 					))}
 
 					{head ?? <title>{SITE_TITLE}</title>}
