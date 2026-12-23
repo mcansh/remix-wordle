@@ -4,6 +4,7 @@ export type EmailMessage = {
 	subject: string
 	text: string
 	html?: string
+	replyTo?: string | Array<string>
 }
 
 export type EmailTransport = {

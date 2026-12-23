@@ -1,3 +1,6 @@
+import { createServer } from "node:http"
+import type { IncomingMessage, ServerResponse } from "node:http"
+
 import { expect } from "remix/assert"
 import { after, before, beforeEach, describe, it } from "remix/test"
 
@@ -10,26 +13,28 @@ import {
 } from "#test/helpers.ts"
 import { getRedisKeys, getRedisTtl, getRedisValue, redis, resetDbMocks } from "#test/mocks/db.ts"
 
-type PostmarkRequest = {
-	headers: Headers
-	body: {
-		From: string
-		To: string
-		Subject: string
-		TextBody: string
-		HtmlBody?: string
+type SesSendEmailRequest = {
+	FromEmailAddress: string
+	Destination: {
+		ToAddresses: Array<string>
 	}
+	Content: {
+		Simple: {
+			Subject: { Data: string }
+			Body: {
+				Text: { Data: string }
+				Html?: { Data: string }
+			}
+		}
+	}
+	ConfigurationSetName?: string
+	ReplyToAddresses?: Array<string>
 }
 
-let postmarkRequests: Array<PostmarkRequest> = []
-let postmarkStatus = 200
-const originalFetch = globalThis.fetch
-
-function requestUrl(input: RequestInfo | URL) {
-	if (typeof input === "string") return input
-	if (input instanceof URL) return input.href
-	return input.url
-}
+let sesRequests: Array<SesSendEmailRequest> = []
+let sesStatus = 200
+let sesServer: ReturnType<typeof createServer> | undefined
+const originalEndpoint = process.env.AWS_ENDPOINT_URL
 
 function extractResetToken(text: string) {
 	let match = text.match(/\/reset-password\/([A-Za-z0-9_-]+)/)
@@ -37,6 +42,32 @@ function extractResetToken(text: string) {
 		throw new Error(`Could not find a reset token in: ${text}`)
 	}
 	return match[1]
+}
+
+async function readBody(request: IncomingMessage) {
+	let chunks: Array<Buffer> = []
+	for await (let chunk of request) {
+		chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
+	}
+	return Buffer.concat(chunks).toString("utf8")
+}
+
+async function handleSesRequest(request: IncomingMessage, response: ServerResponse) {
+	if (request.method !== "POST" || request.url !== "/v2/email/outbound-emails") {
+		response.writeHead(404)
+		response.end()
+		return
+	}
+
+	sesRequests.push(JSON.parse(await readBody(request)) as SesSendEmailRequest)
+	if (sesStatus !== 200) {
+		response.writeHead(sesStatus, { "content-type": "application/json" })
+		response.end(JSON.stringify({ message: "unavailable" }))
+		return
+	}
+
+	response.writeHead(200, { "content-type": "application/json" })
+	response.end(JSON.stringify({ MessageId: "test-message" }))
 }
 
 async function submitForgotPassword(email: string) {
@@ -47,31 +78,43 @@ async function submitForgotPassword(email: string) {
 }
 
 describe("password reset", () => {
-	before(() => {
-		globalThis.fetch = async (input, init) => {
-			if (requestUrl(input) === "https://api.postmarkapp.com/email") {
-				let request = new Request(input, init)
-				postmarkRequests.push({
-					headers: request.headers,
-					body: (await request.json()) as PostmarkRequest["body"],
-				})
-				if (postmarkStatus !== 200) {
-					return new Response("unavailable", { status: postmarkStatus })
-				}
-				return Response.json({ MessageID: "test-message" })
-			}
-			return originalFetch(input, init)
+	before(async () => {
+		sesServer = createServer((request, response) => {
+			void handleSesRequest(request, response)
+		})
+		await new Promise<void>((resolve, reject) => {
+			sesServer!.once("error", reject)
+			sesServer!.listen(0, "127.0.0.1", () => resolve())
+		})
+		let address = sesServer.address()
+		if (address == null || typeof address === "string") {
+			throw new Error("Could not bind the SES test server")
 		}
+		process.env.AWS_ENDPOINT_URL = `http://127.0.0.1:${address.port}`
 	})
 
 	beforeEach(() => {
 		resetDbMocks()
-		postmarkRequests = []
-		postmarkStatus = 200
+		sesRequests = []
+		sesStatus = 200
 	})
 
-	after(() => {
-		globalThis.fetch = originalFetch
+	after(async () => {
+		if (originalEndpoint == null) {
+			delete process.env.AWS_ENDPOINT_URL
+		} else {
+			process.env.AWS_ENDPOINT_URL = originalEndpoint
+		}
+		await new Promise<void>((resolve, reject) => {
+			if (!sesServer) {
+				resolve()
+				return
+			}
+			sesServer.close((error) => {
+				if (error) reject(error)
+				else resolve()
+			})
+		})
 	})
 
 	it("renders the forgot-password page", async () => {
@@ -82,7 +125,7 @@ describe("password reset", () => {
 		assertContains(html, "Send reset link")
 	})
 
-	it("sends a Postmark reset email for an existing user and stores a hashed token", async () => {
+	it("sends an SES reset email for an existing user and stores a hashed token", async () => {
 		let response = await submitForgotPassword("testuser@example.com")
 		expect(response.status).toBe(200)
 		let html = await response.text()
@@ -92,16 +135,14 @@ describe("password reset", () => {
 		)
 		assertNotContains(html, "Demo Mode")
 
-		expect(postmarkRequests.length).toBe(1)
-		let sent = postmarkRequests[0]!
-		expect(sent.headers.get("x-postmark-server-token")).toBe("test-postmark-token")
-		expect(sent.headers.get("accept")).toBe("application/json")
-		expect(sent.headers.get("content-type")).toBe("application/json")
-		expect(sent.body.From).toBe("noreply@wordle.mcan.sh")
-		expect(sent.body.To).toBe("testuser@example.com")
-		expect(sent.body.TextBody).toContain("https://wordle.mcan.sh/reset-password/")
+		expect(sesRequests.length).toBe(1)
+		let sent = sesRequests[0]!
+		expect(sent.FromEmailAddress).toBe("noreply@wordle.mcan.sh")
+		expect(sent.Destination.ToAddresses).toEqual(["testuser@example.com"])
+		expect(sent.ConfigurationSetName).toBe("wordle-ses")
+		expect(sent.Content.Simple.Body.Text.Data).toContain("https://wordle.mcan.sh/reset-password/")
 
-		let token = extractResetToken(sent.body.TextBody)
+		let token = extractResetToken(sent.Content.Simple.Body.Text.Data)
 		let keys = getRedisKeys().filter((key) => key.startsWith("password-reset:"))
 		expect(keys.length).toBe(1)
 		expect(keys[0]).not.toContain(token)
@@ -117,13 +158,13 @@ describe("password reset", () => {
 			html,
 			"If an account exists for that email, you will receive a link to reset your password.",
 		)
-		expect(postmarkRequests.length).toBe(0)
+		expect(sesRequests.length).toBe(0)
 		expect(getRedisKeys().filter((key) => key.startsWith("password-reset:")).length).toBe(0)
 	})
 
 	it("resets the password with a valid token and rejects replay", async () => {
 		await submitForgotPassword("testuser@example.com")
-		let token = extractResetToken(postmarkRequests[0]!.body.TextBody)
+		let token = extractResetToken(sesRequests[0]!.Content.Simple.Body.Text.Data)
 
 		let resetPage = await router.fetch(`https://wordle.mcan.sh/reset-password/${token}`)
 		expect(resetPage.status).toBe(200)
@@ -170,7 +211,7 @@ describe("password reset", () => {
 
 	it("rejects an expired token", async () => {
 		await submitForgotPassword("testuser@example.com")
-		let token = extractResetToken(postmarkRequests[0]!.body.TextBody)
+		let token = extractResetToken(sesRequests[0]!.Content.Simple.Body.Text.Data)
 		for (let key of getRedisKeys()) {
 			await redis.del(key)
 		}
@@ -212,7 +253,7 @@ describe("password reset", () => {
 
 	it("rejects a short password without consuming the token", async () => {
 		await submitForgotPassword("testuser@example.com")
-		let token = extractResetToken(postmarkRequests[0]!.body.TextBody)
+		let token = extractResetToken(sesRequests[0]!.Content.Simple.Body.Text.Data)
 
 		let shortResponse = await router.fetch(`https://wordle.mcan.sh/reset-password/${token}`, {
 			method: "POST",
@@ -243,14 +284,14 @@ describe("password reset", () => {
 
 	it("keeps the previous reset link when a replacement email is rejected", async () => {
 		await submitForgotPassword("testuser@example.com")
-		let firstToken = extractResetToken(postmarkRequests[0]!.body.TextBody)
+		let firstToken = extractResetToken(sesRequests[0]!.Content.Simple.Body.Text.Data)
 		for (let key of getRedisKeys()) {
 			if (key.startsWith("password-reset-cooldown:")) {
 				await redis.del(key)
 			}
 		}
 
-		postmarkStatus = 503
+		sesStatus = 503
 		let failed = await submitForgotPassword("testuser@example.com")
 		expect(failed.status).toBe(200)
 		assertContains(
