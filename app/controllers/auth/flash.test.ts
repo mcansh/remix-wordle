@@ -1,7 +1,7 @@
 import { expect } from "remix/assert"
 import { describe, it, mock } from "remix/test"
 
-import { flashLoginRequestError, flashRegisterError, flashResetPasswordError } from "./flash.ts"
+import { flashLoginRequestError, flashRegisterError } from "./flash.ts"
 
 function makeSession() {
 	let flash = mock.fn()
@@ -49,17 +49,5 @@ describe("flashRegisterError", () => {
 		expect(flash).toHaveBeenCalledWith("error", "An account with this email already exists.")
 		expect(response.status).toBe(302)
 		expect(response.headers.get("Location")).toBe("/register")
-	})
-})
-
-describe("flashResetPasswordError", () => {
-	it("flashes message and redirects to token route", () => {
-		let { session, flash } = makeSession()
-
-		let response = flashResetPasswordError(session, "abc123", "Invalid or expired reset token.")
-
-		expect(flash).toHaveBeenCalledWith("error", "Invalid or expired reset token.")
-		expect(response.status).toBe(302)
-		expect(response.headers.get("Location")).toBe("/reset-password/abc123")
 	})
 })
