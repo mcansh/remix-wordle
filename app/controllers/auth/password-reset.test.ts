@@ -137,7 +137,7 @@ describe("password reset", () => {
 
 		expect(sesRequests.length).toBe(1)
 		let sent = sesRequests[0]!
-		expect(sent.FromEmailAddress).toBe("noreply@wordle.mcan.sh")
+		expect(sent.FromEmailAddress).toBe("wordle@mcan.sh")
 		expect(sent.Destination.ToAddresses).toEqual(["testuser@example.com"])
 		expect(sent.ConfigurationSetName).toBe("wordle-ses")
 		expect(sent.Content.Simple.Body.Text.Data).toContain("https://wordle.mcan.sh/reset-password/")

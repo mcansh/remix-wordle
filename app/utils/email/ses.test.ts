@@ -33,7 +33,7 @@ describe("SES transport", () => {
 
 		await transport.send({
 			to: "player@example.com",
-			from: "noreply@wordle.mcan.sh",
+			from: "wordle@mcan.sh",
 			subject: "Reset your Remix Wordle password",
 			text: "Reset link",
 			html: "<p>Reset link</p>",
@@ -41,7 +41,7 @@ describe("SES transport", () => {
 
 		expect(commands.length).toBe(1)
 		expect(commands[0]!.input).toEqual({
-			FromEmailAddress: "noreply@wordle.mcan.sh",
+			FromEmailAddress: "wordle@mcan.sh",
 			Destination: {
 				ToAddresses: ["player@example.com"],
 			},
@@ -80,7 +80,7 @@ describe("SES transport", () => {
 
 		await transport.send({
 			to: "player@example.com",
-			from: "noreply@wordle.mcan.sh",
+			from: "wordle@mcan.sh",
 			subject: "Reset your Remix Wordle password",
 			text: "Reset link",
 			replyTo: ["help@wordle.mcan.sh", "support@wordle.mcan.sh"],
@@ -106,7 +106,7 @@ describe("SES transport", () => {
 
 		await transport.send({
 			to: "player@example.com",
-			from: "noreply@wordle.mcan.sh",
+			from: "wordle@mcan.sh",
 			subject: "Reset your Remix Wordle password",
 			text: "Reset link",
 		})
@@ -127,7 +127,7 @@ describe("SES transport", () => {
 		await expect(
 			transport.send({
 				to: "player@example.com",
-				from: "noreply@wordle.mcan.sh",
+				from: "wordle@mcan.sh",
 				subject: "Reset your Remix Wordle password",
 				text: "Reset link",
 			}),
@@ -161,7 +161,7 @@ describe("email transport selection", () => {
 			})
 			await transport.send({
 				to: "player@example.com",
-				from: "noreply@wordle.mcan.sh",
+				from: "wordle@mcan.sh",
 				subject: "Reset your Remix Wordle password",
 				text: "https://wordle.mcan.sh/reset-password/dev-token",
 			})
@@ -187,7 +187,7 @@ describe("email transport selection", () => {
 			})
 			await transport.send({
 				to: "player@example.com",
-				from: "noreply@wordle.mcan.sh",
+				from: "wordle@mcan.sh",
 				subject: "Reset your Remix Wordle password",
 				text: "https://wordle.mcan.sh/reset-password/dev-token",
 			})
@@ -210,7 +210,7 @@ describe("console transport", () => {
 		try {
 			await createConsoleTransport().send({
 				to: "player@example.com",
-				from: "noreply@wordle.mcan.sh",
+				from: "wordle@mcan.sh",
 				subject: "Reset your Remix Wordle password",
 				text: "https://wordle.mcan.sh/reset-password/dev-token",
 			})
