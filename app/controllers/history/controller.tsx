@@ -7,7 +7,6 @@ import { getGameById, getTodayRange, isGameComplete } from "#app/models/game.ts"
 import { loadPlayerStats } from "#app/models/stats.ts"
 import { routes } from "#app/routes.ts"
 import { db } from "#app/utils/db.ts"
-import { render } from "#app/utils/render.ts"
 
 import { HistoricalGame } from "./game.tsx"
 import {
@@ -46,7 +45,7 @@ export const history = {
 				return historicalGame
 			})
 
-			return render(<HistoricalGameList url={context.url} games={formattedGames} />)
+			return context.render(<HistoricalGameList url={context.url} games={formattedGames} />)
 		},
 
 		async game(context) {
@@ -60,7 +59,7 @@ export const history = {
 			let gameResult = await getGameById(context.params.id, auth.identity.user.id)
 
 			if (gameResult.isErr()) {
-				return render(<GameNotFound url={context.url} />, { status: 404 })
+				return context.render(<GameNotFound url={context.url} />, { status: 404 })
 			}
 
 			let game = gameResult.value
@@ -71,7 +70,7 @@ export const history = {
 				? await loadPlayerStats(auth.identity.user.id, new Date(), highlightGuess)
 				: null
 
-			return render(
+			return context.render(
 				<HistoricalGame url={context.url} game={game} showModal={showModal} stats={stats} />,
 			)
 		},

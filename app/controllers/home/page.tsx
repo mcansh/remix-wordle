@@ -48,7 +48,13 @@ export function Page(
 							{board.guesses.map((guess, guessIndex) => {
 								if (board.currentGuess === guessIndex) {
 									return (
-										<GuessForm currentGuess={board.currentGuess} error={error} cheat={!!showWord} />
+										<div data-rmx-key={`current-guess-${guessIndex}`}>
+											<GuessForm
+												currentGuess={board.currentGuess}
+												error={error}
+												cheat={!!showWord}
+											/>
+										</div>
 									)
 								}
 

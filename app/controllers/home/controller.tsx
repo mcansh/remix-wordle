@@ -15,7 +15,6 @@ import {
 } from "#app/models/game.ts"
 import { loadPlayerStats } from "#app/models/stats.ts"
 import { routes } from "#app/routes.ts"
-import { render } from "#app/utils/render.ts"
 
 import { LandingPage } from "./landing-page.tsx"
 import { Page } from "./page.tsx"
@@ -79,7 +78,7 @@ export const home = {
 		async index(context) {
 			let auth = context.auth
 			if (auth.ok === false) {
-				return render(<LandingPage url={context.url} />, {
+				return context.render(<LandingPage url={context.url} />, {
 					headers: { "X-Robots-Tag": ROBOTS_INDEX },
 				})
 			}
@@ -103,7 +102,7 @@ export const home = {
 				errorMessage = undefined
 			}
 
-			return render(
+			return context.render(
 				<Page
 					url={context.url}
 					showModal={showModal}

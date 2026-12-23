@@ -1,4 +1,3 @@
-import { mergeHeaders } from "@mcansh/http-helmet"
 import type { Middleware } from "remix/router"
 
 import { ROBOTS_NOINDEX } from "#app/constants.ts"
@@ -8,15 +7,17 @@ export function isHtmlContentType(contentType: string | null): boolean {
 	return contentType.toLowerCase().includes("text/html")
 }
 
-export function htmlRobotsTag(): Middleware {
+export function htmlHeaders(): Middleware {
 	return async (_context, next) => {
 		let response = await next()
 		if (!(response instanceof Response)) return response
 		if (!isHtmlContentType(response.headers.get("Content-Type"))) return response
-		if (response.headers.has("X-Robots-Tag")) return response
+		let headers = new Headers(response.headers)
+		if (!headers.has("Cache-Control")) headers.set("Cache-Control", "private")
+		if (!headers.has("X-Robots-Tag")) headers.set("X-Robots-Tag", ROBOTS_NOINDEX)
 
 		return new Response(response.body, {
-			headers: mergeHeaders(response.headers, { "X-Robots-Tag": ROBOTS_NOINDEX }),
+			headers,
 			status: response.status,
 			statusText: response.statusText,
 		})

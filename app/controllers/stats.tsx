@@ -9,7 +9,6 @@ import { loginRedirect, requireAuth } from "#app/middleware/auth.ts"
 import { loadPlayerStats } from "#app/models/stats.ts"
 import type { PlayerStats } from "#app/models/stats.ts"
 import { routes } from "#app/routes.ts"
-import { render } from "#app/utils/render.ts"
 
 function StatsPage(handle: Handle<{ url: URL; stats: PlayerStats }>) {
 	return () => {
@@ -43,6 +42,6 @@ export const stats = {
 		}
 
 		let summary = await loadPlayerStats(auth.identity.user.id, new Date())
-		return render(<StatsPage url={context.url} stats={summary} />)
+		return context.render(<StatsPage url={context.url} stats={summary} />)
 	},
 } satisfies Action<typeof routes.stats>

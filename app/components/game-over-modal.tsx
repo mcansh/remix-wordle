@@ -1,8 +1,6 @@
-"use client"
-
 import clsx from "clsx"
 import type { Handle } from "remix/component"
-import { on } from "remix/component"
+import { clientEntry, on } from "remix/component"
 
 import { StatsPanel } from "#app/components/stats-panel.tsx"
 import checkIconUrl from "#app/icons/check.svg"
@@ -24,9 +22,8 @@ type GameOverModalProps = {
 }
 
 export function GameOverModal(handle: Handle<GameOverModalProps>) {
-	let copied = false
 	return () => {
-		let { currentGuess, guesses, totalGuesses, winner, word, stats } = handle.props
+		let { guesses, winner, word, stats } = handle.props
 		return (
 			<div class="relative z-10" role="dialog" aria-modal="true">
 				<div class="fixed inset-0 bg-gray-500/75 transition-opacity" />
@@ -51,39 +48,7 @@ export function GameOverModal(handle: Handle<GameOverModalProps>) {
 									<h3 class="text-lg leading-6 font-medium text-gray-900">Game Summary</h3>
 									<div class="mt-2">
 										<div class="whitespace-pre">{boardToEmoji(guesses)}</div>
-										<button
-											type="button"
-											class="mx-auto my-4 flex justify-center rounded-md border border-transparent bg-indigo-600 px-4 py-2 text-base font-medium text-white shadow-sm hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:outline-none sm:text-sm"
-											mix={[
-												on("pointerdown", async () => {
-													let guessString = (winner ? currentGuess : "X") + "/" + totalGuesses
-
-													let text =
-														`Remix Wordle - ${guessString} \n` +
-														boardToEmoji(guesses)
-															.split("\n")
-															.map((line) => line.trim())
-															.join("\n")
-													try {
-														let type = "text/plain"
-														let blob = new Blob([text], { type })
-														let write = [new ClipboardItem({ [type]: blob })]
-														await window.navigator.clipboard.write(write)
-														copied = true
-														await handle.update()
-
-														setTimeout(async () => {
-															copied = false
-															await handle.update()
-														}, 2_000)
-													} catch {
-														// browser doesn't support clipboard api
-													}
-												}),
-											]}
-										>
-											{copied ? "Copied to clipboard 📋" : "Copy to clipboard 📋"}
-										</button>
+										<CopyButton {...handle.props} />
 										<div class="mt-2 space-y-2 text-sm text-gray-500">
 											<p>
 												The word was <strong>{word}</strong>. Come back and try again tomorrow
@@ -108,3 +73,48 @@ export function GameOverModal(handle: Handle<GameOverModalProps>) {
 		)
 	}
 }
+
+export const CopyButton = clientEntry(
+	import.meta.url,
+	function CopyButton(handle: Handle<Omit<GameOverModalProps, "stats" | "word">>) {
+		let copied = false
+
+		let { currentGuess, guesses, totalGuesses, winner } = handle.props
+
+		return () => (
+			<button
+				type="button"
+				class="mx-auto my-4 flex justify-center rounded-md border border-transparent bg-indigo-600 px-4 py-2 text-base font-medium text-white shadow-sm hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:outline-none sm:text-sm"
+				mix={[
+					on("pointerdown", async () => {
+						let guessString = (winner ? currentGuess : "X") + "/" + totalGuesses
+
+						let text =
+							`Remix Wordle - ${guessString} \n` +
+							boardToEmoji(guesses)
+								.split("\n")
+								.map((line) => line.trim())
+								.join("\n")
+						try {
+							let type = "text/plain"
+							let blob = new Blob([text], { type })
+							let write = [new ClipboardItem({ [type]: blob })]
+							await window.navigator.clipboard.write(write)
+							copied = true
+							await handle.update()
+
+							setTimeout(async () => {
+								copied = false
+								await handle.update()
+							}, 2_000)
+						} catch {
+							// browser doesn't support clipboard api
+						}
+					}),
+				]}
+			>
+				{copied ? "Copied to clipboard 📋" : "Copy to clipboard 📋"}
+			</button>
+		)
+	},
+)

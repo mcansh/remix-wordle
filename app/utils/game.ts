@@ -1,4 +1,4 @@
-import wordBank from "./word-bank.json"
+import wordBank from "./word-bank.json" with { type: "json" }
 
 export const LetterState = {
 	Blank: "Blank", // The letter is blank
