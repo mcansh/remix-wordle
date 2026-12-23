@@ -16,5 +16,7 @@ export const routes = route({
 		login: form("login"),
 		register: form("register"),
 		logout: post("logout"),
+		forgotPassword: form("forgot-password"),
+		resetPassword: form("reset-password/:token"),
 	},
 })

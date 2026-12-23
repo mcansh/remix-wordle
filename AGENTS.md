@@ -20,6 +20,12 @@ pnpm check
 
 `pnpm test` runs `remix test` with Node custom hooks that remap `#app/utils/db.ts`, `bcryptjs`, and Vite asset suffixes (`.css`, `.svg`, `?url`, `?assets=`). `test/built-server.test.ts` runs `pnpm build` with `NODE_ENV=production` before it starts `node ./server.ts`.
 
+## Environment
+
+Required: `SESSION_SECRET`, `DATABASE_URL`, `REDIS_URL`.
+
+Password reset email uses `app/utils/email`. Set `POSTMARK_SERVER_TOKEN` to send through Postmark. Set `EMAIL_FROM` to override the default `noreply@wordle.mcan.sh`. Set `APP_URL` when reset links should use a fixed origin instead of the incoming request origin. In development and test, a missing `POSTMARK_SERVER_TOKEN` logs the message through the console transport. Production throws if a reset email is requested without `POSTMARK_SERVER_TOKEN`.
+
 ## Remix and Pitlane
 
 This app uses Remix 3.2 and the `pitlane` umbrella. Import Vite and asset helpers from `pitlane/*` so `node_modules/pitlane/INDEX.md` stays the versioned index for the installed release.

@@ -16,6 +16,8 @@ describe("auth handlers", () => {
 			expect(response.status).toBe(200)
 			let html = await response.text()
 			assertContains(html, "Email address")
+			assertContains(html, "Forgot password?")
+			assertContains(html, "/forgot-password")
 		})
 	})
 

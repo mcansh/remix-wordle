@@ -81,9 +81,17 @@ export const loginController = {
 							</div>
 
 							<div class="w-full">
-								<label htmlFor="password" class="block text-sm font-medium text-gray-700">
-									Password
-								</label>
+								<div class="flex items-center justify-between">
+									<label htmlFor="password" class="block text-sm font-medium text-gray-700">
+										Password
+									</label>
+									<a
+										class="text-sm text-blue-500 underline"
+										href={routes.auth.forgotPassword.index.href()}
+									>
+										Forgot password?
+									</a>
+								</div>
 								<div class="mt-1">
 									<input
 										id="password"

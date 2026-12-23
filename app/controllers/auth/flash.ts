@@ -15,3 +15,8 @@ export function flashRegisterError(session: FlashSession, message: string) {
 	session.flash("error", message)
 	return redirect(routes.auth.register.index.href())
 }
+
+export function flashResetPasswordError(session: FlashSession, token: string, message: string) {
+	session.flash("error", message)
+	return redirect(routes.auth.resetPassword.index.href({ token }))
+}
