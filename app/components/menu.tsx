@@ -3,7 +3,7 @@ import { routes } from "#app/routes.ts"
 const menuItemClass =
 	"block w-full rounded-sm px-3 py-1.5 text-left text-sm font-medium whitespace-nowrap text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-500"
 
-export function LogoutMenu() {
+export function Menu() {
 	return () => (
 		<>
 			<button

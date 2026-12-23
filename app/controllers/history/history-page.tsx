@@ -2,7 +2,7 @@ import { clsx } from "clsx"
 import type { Handle } from "remix/component"
 
 import { Document } from "#app/components/document.tsx"
-import { LogoutMenu } from "#app/components/logout-menu.tsx"
+import { Menu } from "#app/components/menu.tsx"
 import type { Prisma } from "#app/generated/prisma/client.ts"
 import { routes } from "#app/routes.ts"
 
@@ -51,7 +51,7 @@ export function HistoricalGameList(
 							<div class="flex items-center justify-between gap-4">
 								<h1 class="text-base leading-6 font-semibold text-gray-900">History</h1>
 								<div class="flex items-center gap-3">
-									<LogoutMenu />
+									<Menu />
 								</div>
 							</div>
 							<p class="mt-2 text-sm text-gray-700">A history of all of your games.</p>
