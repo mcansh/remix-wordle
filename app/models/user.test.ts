@@ -3,7 +3,12 @@ import { beforeEach, describe, it } from "remix/test"
 
 import { getRedisKeys, getRedisTtl, getRedisValue, redis, resetDbMocks } from "#test/mocks/db.ts"
 
-import { createPasswordResetToken, resetPassword } from "./user.ts"
+import {
+	confirmPasswordResetDelivery,
+	createPasswordResetToken,
+	discardPasswordResetToken,
+	resetPassword,
+} from "./user.ts"
 
 describe("password reset tokens", () => {
 	beforeEach(() => {
@@ -47,8 +52,9 @@ describe("password reset tokens", () => {
 		expect(await resetPassword(first!.token, "brandnewpassword")).toBe(true)
 	})
 
-	it("invalidates the previous reset token when a new one is issued", async () => {
+	it("keeps the previous reset token until the replacement is delivered", async () => {
 		let first = await createPasswordResetToken("testuser@example.com")
+		await confirmPasswordResetDelivery(first!.user.id, first!.token)
 		for (let key of getRedisKeys()) {
 			if (key.startsWith("password-reset-cooldown:")) {
 				await redis.del(key)
@@ -56,7 +62,28 @@ describe("password reset tokens", () => {
 		}
 		let second = await createPasswordResetToken("testuser@example.com")
 		expect(second).toBeTruthy()
+		expect(await resetPassword(first!.token, "brandnewpassword")).toBe(true)
+	})
+
+	it("invalidates the previous reset token after the replacement is delivered", async () => {
+		let first = await createPasswordResetToken("testuser@example.com")
+		await confirmPasswordResetDelivery(first!.user.id, first!.token)
+		for (let key of getRedisKeys()) {
+			if (key.startsWith("password-reset-cooldown:")) {
+				await redis.del(key)
+			}
+		}
+		let second = await createPasswordResetToken("testuser@example.com")
+		await confirmPasswordResetDelivery(second!.user.id, second!.token)
 		expect(await resetPassword(first!.token, "brandnewpassword")).toBe(false)
 		expect(await resetPassword(second!.token, "brandnewpassword")).toBe(true)
+	})
+
+	it("allows a retry after a failed delivery discards the undelivered token", async () => {
+		let first = await createPasswordResetToken("testuser@example.com")
+		await discardPasswordResetToken("testuser@example.com", first!.user.id, first!.token)
+		expect(await resetPassword(first!.token, "brandnewpassword")).toBe(false)
+		let retry = await createPasswordResetToken("testuser@example.com")
+		expect(retry).toBeTruthy()
 	})
 })

@@ -4,7 +4,11 @@ import * as f from "remix/data-schema/form-data"
 import type { Controller } from "remix/router"
 
 import { Document } from "#app/components/document.tsx"
-import { createPasswordResetToken } from "#app/models/user.ts"
+import {
+	confirmPasswordResetDelivery,
+	createPasswordResetToken,
+	discardPasswordResetToken,
+} from "#app/models/user.ts"
 import { routes } from "#app/routes.ts"
 import { getAppOrigin } from "#app/utils/app-origin.ts"
 import { normalizeEmail } from "#app/utils/auth-session.ts"
@@ -65,13 +69,15 @@ export const forgotPasswordController = {
 
 		async action(context) {
 			getEmailTransport()
+			let origin = getAppOrigin(context.url)
 
 			let parsed = s.parseSafe(forgotPasswordSchema, context.formData)
 			if (parsed.success) {
-				let ticket = await createPasswordResetToken(normalizeEmail(parsed.value.email))
+				let email = normalizeEmail(parsed.value.email)
+				let ticket = await createPasswordResetToken(email)
 				if (ticket) {
 					let resetPath = routes.auth.resetPassword.index.href({ token: ticket.token })
-					let resetUrl = `${getAppOrigin(context.url)}${resetPath}`
+					let resetUrl = `${origin}${resetPath}`
 					try {
 						await sendEmail({
 							to: ticket.user.email,
@@ -80,7 +86,9 @@ export const forgotPasswordController = {
 							text: `Reset your password with this link:\n${resetUrl}\n\nThis link expires in 1 hour.`,
 							html: `<p>Reset your password with this link:</p><p><a href="${resetUrl}">${resetUrl}</a></p><p>This link expires in 1 hour.</p>`,
 						})
+						await confirmPasswordResetDelivery(ticket.user.id, ticket.token)
 					} catch (error) {
+						await discardPasswordResetToken(email, ticket.user.id, ticket.token)
 						console.error(error)
 					}
 				}

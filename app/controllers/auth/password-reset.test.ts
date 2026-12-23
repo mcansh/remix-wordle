@@ -22,6 +22,7 @@ type PostmarkRequest = {
 }
 
 let postmarkRequests: Array<PostmarkRequest> = []
+let postmarkStatus = 200
 const originalFetch = globalThis.fetch
 
 function requestUrl(input: RequestInfo | URL) {
@@ -54,6 +55,9 @@ describe("password reset", () => {
 					headers: request.headers,
 					body: (await request.json()) as PostmarkRequest["body"],
 				})
+				if (postmarkStatus !== 200) {
+					return new Response("unavailable", { status: postmarkStatus })
+				}
 				return Response.json({ MessageID: "test-message" })
 			}
 			return originalFetch(input, init)
@@ -63,6 +67,7 @@ describe("password reset", () => {
 	beforeEach(() => {
 		resetDbMocks()
 		postmarkRequests = []
+		postmarkStatus = 200
 	})
 
 	after(() => {
@@ -226,6 +231,34 @@ describe("password reset", () => {
 		assertContains(await followUp.text(), "Password must be at least 10 characters long.")
 
 		let resetResponse = await router.fetch(`https://wordle.mcan.sh/reset-password/${token}`, {
+			method: "POST",
+			body: new URLSearchParams({
+				password: "brandnewpassword",
+				confirmPassword: "brandnewpassword",
+			}),
+		})
+		expect(resetResponse.status).toBe(200)
+		assertContains(await resetResponse.text(), "Password reset successfully")
+	})
+
+	it("keeps the previous reset link when a replacement email is rejected", async () => {
+		await submitForgotPassword("testuser@example.com")
+		let firstToken = extractResetToken(postmarkRequests[0]!.body.TextBody)
+		for (let key of getRedisKeys()) {
+			if (key.startsWith("password-reset-cooldown:")) {
+				await redis.del(key)
+			}
+		}
+
+		postmarkStatus = 503
+		let failed = await submitForgotPassword("testuser@example.com")
+		expect(failed.status).toBe(200)
+		assertContains(
+			await failed.text(),
+			"If an account exists for that email, you will receive a link to reset your password.",
+		)
+
+		let resetResponse = await router.fetch(`https://wordle.mcan.sh/reset-password/${firstToken}`, {
 			method: "POST",
 			body: new URLSearchParams({
 				password: "brandnewpassword",
