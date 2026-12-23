@@ -155,25 +155,32 @@ describe("player flows", () => {
 		await page.getByText(`The word was ${word}`).waitFor()
 	})
 
-	it("copies a winning board and restores the copy button", async (t) => {
+	it("copies a winning board with mouse and keyboard activation", async (t) => {
 		let page = await openApp(t)
 		await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
 		await register(page, uniqueAccount())
 		await page.goto("/?cheat")
 		await submitGuess(page, await readRevealedWord(page))
-		let copy = page.getByRole("button", { name: "Copy to clipboard" })
+		let copy = page.getByRole("button", { name: "Copy to clipboard" }).and(page.locator(":enabled"))
 		await copy.waitFor()
-		await page.waitForLoadState("networkidle")
-		await copy.click()
-		await page.getByRole("button", { name: "Copied to clipboard" }).waitFor({ timeout: 3000 })
-		let text = await page.evaluate(() => navigator.clipboard.readText())
-		let lines = text.split("\n").map((line) => line.trim())
-		expect(lines).toEqual([
-			"Remix Wordle - 1/6",
-			"🟩 🟩 🟩 🟩 🟩",
-			...Array(5).fill("⬜️ ⬜️ ⬜️ ⬜️ ⬜️"),
-		])
-		await copy.waitFor({ timeout: 5000 })
+
+		for (let activation of ["click", "Enter", "Space"]) {
+			await page.evaluate(() => navigator.clipboard.writeText(""))
+			if (activation === "click") {
+				await copy.click()
+			} else {
+				await copy.press(activation)
+			}
+			await page.getByRole("button", { name: "Copied to clipboard" }).waitFor({ timeout: 3000 })
+			let text = await page.evaluate(() => navigator.clipboard.readText())
+			let lines = text.split("\n").map((line) => line.trim())
+			expect(lines).toEqual([
+				"Remix Wordle - 1/6",
+				"🟩 🟩 🟩 🟩 🟩",
+				...Array(5).fill("⬜️ ⬜️ ⬜️ ⬜️ ⬜️"),
+			])
+			await copy.waitFor({ timeout: 5000 })
+		}
 	})
 
 	it("plays a game through to a loss", async (t) => {

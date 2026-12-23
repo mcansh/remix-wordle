@@ -78,15 +78,22 @@ export const CopyButton = clientEntry(
 	import.meta.url,
 	function CopyButton(handle: Handle<Omit<GameOverModalProps, "stats" | "word">>) {
 		let copied = false
+		let ready = false
 
 		let { currentGuess, guesses, totalGuesses, winner } = handle.props
+
+		handle.queueTask(() => {
+			ready = true
+			handle.update()
+		})
 
 		return () => (
 			<button
 				type="button"
+				disabled={!ready}
 				class="mx-auto my-4 flex justify-center rounded-md border border-transparent bg-indigo-600 px-4 py-2 text-base font-medium text-white shadow-sm hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:outline-none sm:text-sm"
 				mix={[
-					on("pointerdown", async () => {
+					on("click", async () => {
 						let guessString = (winner ? currentGuess : "X") + "/" + totalGuesses
 
 						let text =
