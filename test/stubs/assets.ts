@@ -6,6 +6,7 @@ export const scriptEntry: ScriptEntry = {
 	importMap: { imports: {} },
 }
 
+export const stylesheetHref = "/app/app.css"
 export const stylesheets: Array<string> = []
 
 export const assets = {

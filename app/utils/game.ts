@@ -23,7 +23,7 @@ export function createEmptyLetter() {
 	return { id: genId(), state: LetterState.Blank, letter: "" }
 }
 
-const segmenter = new Intl.Segmenter("en", { granularity: "grapheme" })
+export const segmenter = new Intl.Segmenter("en", { granularity: "grapheme" })
 
 export function computeGuess(guess: string, answer: string): Array<ComputedGuess> {
 	if (guess.length !== answer.length) {

@@ -1,12 +1,14 @@
 import type { Page } from "playwright"
 import { expect } from "remix/assert"
 import { createTestServer } from "remix/node-fetch-server/test"
-import { before, beforeEach, describe, it } from "remix/test"
 import type { TestContext } from "remix/test"
+import { before, beforeEach, describe, it } from "remix/test"
 
 import type server from "#app/entry.server.ts"
 import { buildProductionServer, buildTimeoutMs } from "#test/build-production-server.ts"
 import { resetDbMocks } from "#test/mocks/db.ts"
+
+import { segmenter } from "./utils/game.ts"
 
 type Account = {
 	email: string
@@ -50,7 +52,7 @@ before(
 )
 
 async function openApp(t: TestContext) {
-	return t.serve(await createTestServer(app.fetch))
+	return t.serve(await createTestServer((request) => app.fetch(request)))
 }
 
 async function register(page: Page, account: Account) {
@@ -71,7 +73,7 @@ async function login(page: Page, account: Account) {
 }
 
 async function submitGuess(page: Page, guess: string) {
-	let letters = [...guess]
+	let letters = Array.from(segmenter.segment(guess), ({ segment }) => segment)
 	if (letters.length !== 5) {
 		throw new Error(`A guess is 5 letters, received ${guess}`)
 	}
@@ -101,6 +103,28 @@ async function readRevealedWord(page: Page) {
 		throw new Error(`Could not read revealed word from ${text ?? "(empty)"}`)
 	}
 	return word
+}
+
+async function openLogoutMenu(page: Page) {
+	let trigger = page.getByRole("button", { name: "Menu", exact: true })
+	let menu = page.locator("#logout-menu")
+	let logOut = menu.getByRole("button", { name: "Log out" })
+	await trigger.click()
+	await logOut.waitFor()
+	await menu.getByRole("link", { name: "Stats" }).waitFor()
+	expect(await menu.evaluate((element) => element.matches(":popover-open"))).toBe(true)
+
+	let viewport = page.viewportSize()!
+	let triggerBox = (await trigger.boundingBox())!
+	let menuBox = (await menu.boundingBox())!
+	let gap = menuBox.y - (triggerBox.y + triggerBox.height)
+	expect(gap).toBeGreaterThan(0)
+	expect(gap).toBeLessThanOrEqual(12)
+	expect(menuBox.x + menuBox.width).toBeCloseTo(triggerBox.x + triggerBox.width, 0)
+	expect(menuBox.x).toBeGreaterThanOrEqual(0)
+	expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(viewport.width)
+	expect(menuBox.y + menuBox.height).toBeLessThanOrEqual(viewport.height)
+	return logOut
 }
 
 describe("player flows", () => {
@@ -141,6 +165,52 @@ describe("player flows", () => {
 
 		await login(page, FIXTURE_ACCOUNT)
 		await page.getByRole("button", { name: "Submit Guess" }).waitFor()
+	})
+
+	it("logs out from the header menu below its trigger", async (t) => {
+		let page = await openApp(t)
+		await page.setViewportSize({ width: 1280, height: 800 })
+
+		await page.goto("/login?returnTo=/history")
+		await login(page, FIXTURE_ACCOUNT)
+		await page.getByRole("heading", { name: "History" }).waitFor()
+		await openLogoutMenu(page)
+
+		await page.goto("/")
+		await page.getByRole("button", { name: "Submit Guess" }).waitFor()
+		let logOut = await openLogoutMenu(page)
+		await logOut.click()
+
+		await page.getByRole("heading", { name: "How to play" }).waitFor()
+		await page.getByRole("link", { name: "Log in" }).waitFor()
+		expect(await page.getByRole("button", { name: "Menu", exact: true }).count()).toBe(0)
+	})
+
+	it("opens stats from the header menu", async (t) => {
+		let page = await openApp(t)
+
+		await login(page, FIXTURE_ACCOUNT)
+		await page.getByRole("button", { name: "Submit Guess" }).waitFor()
+		await openLogoutMenu(page)
+		await page.locator("#logout-menu").getByRole("link", { name: "Stats" }).click()
+
+		await page.getByRole("heading", { name: "Statistics" }).waitFor()
+		await page.getByRole("link", { name: "Play" }).waitFor()
+		expect(new URL(page.url()).pathname).toBe("/stats")
+	})
+
+	it("keeps the open header menu inside a 390px viewport", async (t) => {
+		let page = await openApp(t)
+		await page.setViewportSize({ width: 390, height: 844 })
+
+		await page.goto("/login?returnTo=/history")
+		await login(page, FIXTURE_ACCOUNT)
+		await page.getByRole("heading", { name: "History" }).waitFor()
+		await openLogoutMenu(page)
+
+		await page.goto("/")
+		await page.getByRole("button", { name: "Submit Guess" }).waitFor()
+		await openLogoutMenu(page)
 	})
 
 	it("plays a game through to a win", async (t) => {

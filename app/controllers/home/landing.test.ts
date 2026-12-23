@@ -75,7 +75,7 @@ describe("logged-out landing page", () => {
 		assertContains(csp, `script-src 'self' 'nonce-${nonce}'`)
 		assertContains(html, 'type="importmap"')
 		assertContains(html, `nonce="${nonce}"`)
-		assertNotContains(html, 'rel="stylesheet" href=""')
+		assertContains(html, 'rel="stylesheet" href="/app/app.css"')
 	})
 
 	it("keeps the production canonical when the request host is not wordle.mcan.sh", async () => {
