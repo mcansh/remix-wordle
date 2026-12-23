@@ -141,6 +141,7 @@ describe("password reset", () => {
 		expect(sent.Destination.ToAddresses).toEqual(["testuser@example.com"])
 		expect(sent.ConfigurationSetName).toBe("wordle-ses")
 		expect(sent.Content.Simple.Body.Text.Data).toContain("https://wordle.mcan.sh/reset-password/")
+		expect(sent.Content.Simple.Body.Html?.Data).toContain("ses:no-track")
 
 		let token = extractResetToken(sent.Content.Simple.Body.Text.Data)
 		let keys = getRedisKeys().filter((key) => key.startsWith("password-reset:"))
