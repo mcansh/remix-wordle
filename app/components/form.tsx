@@ -66,7 +66,7 @@ export function GuessForm(handle: Handle<GuessFormProps>) {
 						: []),
 					...(!controlled
 						? [
-								on("keydown", (event) => {
+								on<HTMLFormElement, "keydown">("keydown", (event) => {
 									if (event.key === "Backspace") {
 										let focusedInput = event.currentTarget.querySelector("input:focus")
 										if (focusedInput instanceof HTMLInputElement) {
@@ -89,7 +89,7 @@ export function GuessForm(handle: Handle<GuessFormProps>) {
 										event.preventDefault()
 									}
 								}),
-								on("input", (event) => {
+								on<HTMLFormElement, "input">("input", (event) => {
 									let target = event.target
 									if (!(target instanceof HTMLInputElement)) return
 									if (target.value === "") return
