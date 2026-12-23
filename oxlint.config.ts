@@ -62,8 +62,8 @@ export default defineConfig({
 			files: ["**/*.{ts,tsx}"],
 			plugins: ["typescript", "import"],
 			jsPlugins: [
-				"./tools/oxlint/interface-pascal-case-plugin.ts",
-				"./tools/oxlint/no-typescript-accessibility-plugin.ts",
+				"./tools/oxlint/remix/interface-pascal-case-plugin.ts",
+				"./tools/oxlint/remix/no-typescript-accessibility-plugin.ts",
 				"./oxlint-plugins/prefer-import-alias-plugin.ts",
 			],
 			rules: {
@@ -86,8 +86,8 @@ export default defineConfig({
 		{
 			files: ["**/*.{ts,tsx,js,jsx}"],
 			jsPlugins: [
-				"./tools/oxlint/prefer-let-locals-plugin.ts",
-				"./tools/oxlint/canonical-header-names-plugin.ts",
+				"./tools/oxlint/remix/prefer-let-locals-plugin.ts",
+				"./tools/oxlint/remix/canonical-header-names-plugin.ts",
 				"./tools/oxlint/jsx-no-leaked-render-plugin.ts",
 			],
 			rules: {

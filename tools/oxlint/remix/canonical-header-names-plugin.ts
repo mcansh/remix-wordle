@@ -1,5 +1,5 @@
-import { definePlugin, defineRule } from "@oxlint/plugins"
 import type { Context, ESTree, Fixer } from "@oxlint/plugins"
+import { definePlugin, defineRule } from "@oxlint/plugins"
 
 const headerWordCasingExceptions = new Map([
 	["ct", "CT"],
@@ -69,7 +69,9 @@ function quoteLike(raw: string | null, value: string): string {
 	return `${quote}${escaped}${quote}`
 }
 
-function getStaticPropertyName(node: ESTree.ObjectProperty): string | null {
+function getStaticPropertyName(
+	node: ESTree.ObjectProperty | ESTree.ObjectMethodProperty,
+): string | null {
 	if (node.computed) {
 		return null
 	}
