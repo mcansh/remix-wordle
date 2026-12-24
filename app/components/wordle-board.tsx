@@ -49,11 +49,12 @@ export const WordleBoard = clientEntry(
 		let formNode: HTMLFormElement | undefined
 		let inputNodes: Array<HTMLInputElement | undefined> = []
 
-		function focusIndex(index: number, select = false) {
+		function focusIndex(index: number, { select = false, virtual = false } = {}) {
 			handle.queueTask(() => {
 				let node = inputNodes[index]
 				if (!node) return
-				node.focus()
+				if (virtual && !formNode?.matches(":focus-within")) return
+				node.focus({ preventScroll: virtual })
 				if (select) node.select()
 			})
 		}
@@ -64,7 +65,7 @@ export const WordleBoard = clientEntry(
 			if (next !== "" && index < LETTER_INPUTS.length - 1) {
 				activeIndex = index + 1
 				handle.update()
-				focusIndex(activeIndex, true)
+				focusIndex(activeIndex, { select: true })
 			} else {
 				activeIndex = index
 				handle.update()
@@ -72,29 +73,33 @@ export const WordleBoard = clientEntry(
 		}
 
 		function handleVirtualLetter(letter: string) {
+			let input = inputNodes[activeIndex]
+			let hasSelection = input?.matches(":focus") && input.selectionStart !== input.selectionEnd
 			let targetIndex =
-				letters[activeIndex] === "" ? activeIndex : letters.findIndex((value) => value === "")
+				hasSelection || letters[activeIndex] === ""
+					? activeIndex
+					: letters.findIndex((value) => value === "")
 			if (targetIndex === -1) return
 
 			letters[targetIndex] = letter
 			activeIndex = Math.min(targetIndex + 1, LETTER_INPUTS.length - 1)
 			handle.update()
-			focusIndex(activeIndex)
+			focusIndex(activeIndex, { virtual: true })
 		}
 
-		function handleBackspace(index = activeIndex) {
+		function handleBackspace(index: number, virtual = false) {
 			if (letters[index] !== "") {
 				letters[index] = ""
 			}
 			if (!hasFilledLetterAfter(letters, index) && index > 0) {
 				activeIndex = index - 1
 				handle.update()
-				focusIndex(activeIndex, true)
+				focusIndex(activeIndex, { select: true, virtual })
 				return
 			}
 			activeIndex = index
 			handle.update()
-			focusIndex(activeIndex)
+			focusIndex(activeIndex, { virtual })
 		}
 
 		function handleSubmit() {
@@ -172,7 +177,7 @@ export const WordleBoard = clientEntry(
 					<Keyboard
 						board={keyboard}
 						onLetter={interactive ? handleVirtualLetter : undefined}
-						onBackspace={interactive ? () => handleBackspace() : undefined}
+						onBackspace={interactive ? () => handleBackspace(activeIndex, true) : undefined}
 						onEnter={interactive ? handleSubmit : undefined}
 					/>
 				</>

@@ -91,6 +91,12 @@ describe("WordleBoard virtual keyboard", () => {
 		expect(inputs.map((input) => input.value).join("")).toBe("climb")
 
 		await act(() => {
+			inputs[2]?.select()
+			keyButton("u").click()
+		})
+		expect(inputs.map((input) => input.value).join("")).toBe("clumb")
+
+		await act(() => {
 			keyButton("Enter").click()
 		})
 
