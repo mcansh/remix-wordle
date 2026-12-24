@@ -18,7 +18,7 @@ pnpm check
 
 `pnpm check` is `oxfmt --check && oxlint && tsc --noEmit`. `pnpm lint` is `oxlint --fix`. `pnpm format` is `oxfmt`. Do not use `vp check`, `vp fmt`, `vp lint`, `vp test`, or `vp build`. This repo no longer uses Vite+ for those jobs.
 
-`pnpm test` runs `remix test` with Node custom hooks that remap `#app/utils/db.ts`, `bcryptjs`, and Vite asset suffixes (`.css`, `.svg`, `?url`, `?assets=`). `test/built-server.test.ts` runs `pnpm build` with `NODE_ENV=production` before it starts `node ./server.ts`.
+`pnpm test` runs `NODE_COMPAT=1 remix test`. Compatibility mode keeps Nub from installing its own module hooks so `test/setup.ts` can register Node hooks that remap `#app/utils/db.ts`, `bcryptjs`, and Vite asset suffixes (`.css`, `.svg`, `?url`, `?assets=`). `test/built-server.test.ts` runs `pnpm build` with `NODE_ENV=production` before it starts `node ./server.ts`.
 
 ## Environment
 
@@ -37,7 +37,7 @@ npx skills add https://github.com/remix-run/remix --skill remix
 npx skills add https://github.com/pitlane-tools/templates --skill pitlane
 ```
 
-Those install `.agents/skills/remix` and `.agents/skills/pitlane`. Remix contributor skills and Pitlane package-release skills were not added. `node_modules/pitlane/INDEX.md` is the versioned Pitlane index. Repo-local `remix-ui` and `remix-project-layout` stay.
+Those install `.agents/skills/remix` and `.agents/skills/pitlane`. Remix contributor skills and Pitlane package-release skills were not added. `node_modules/pitlane/INDEX.md` is the versioned Pitlane index. Repo-local `remix-project-layout` stays.
 
 ## Lint and format
 
