@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process"
 import type { ChildProcess } from "node:child_process"
+import { readFileSync } from "node:fs"
 import { createServer } from "node:net"
 import path from "node:path"
 
@@ -270,6 +271,22 @@ describe("built server", () => {
 	it("answers HEAD / with 200", async () => {
 		let response = await fetchPath("/", "HEAD")
 		expect(response.status).toBe(200)
+	})
+
+	it("serves robots.txt and sitemap.xml from the client build", async () => {
+		let robots = await fetchPath("/robots.txt")
+		expect(robots.status).toBe(200)
+		expect(robots.headers.get("content-type") ?? "").toMatch(/text\/plain/)
+		expect(await robots.text()).toBe(
+			readFileSync(path.join(process.cwd(), "public", "robots.txt"), "utf8"),
+		)
+
+		let sitemap = await fetchPath("/sitemap.xml")
+		expect(sitemap.status).toBe(200)
+		expect(sitemap.headers.get("content-type") ?? "").toMatch(/xml/)
+		expect(await sitemap.text()).toBe(
+			readFileSync(path.join(process.cwd(), "public", "sitemap.xml"), "utf8"),
+		)
 	})
 
 	it("returns ERROR from /health without a database", { timeout: 8_000 }, async () => {
