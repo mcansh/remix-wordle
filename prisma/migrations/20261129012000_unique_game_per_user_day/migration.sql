@@ -27,7 +27,7 @@ SELECT *,
     ) AS rank
 FROM game_guesses;
 
-CREATE TEMP TABLE changed_game_guesses (id TEXT PRIMARY KEY) ON COMMIT DROP;
+CREATE TEMP TABLE games_to_repair (id TEXT PRIMARY KEY) ON COMMIT DROP;
 
 -- Salvage distinct guesses from games with the same answer that can still use them.
 WITH candidates AS (
@@ -54,7 +54,7 @@ WITH candidates AS (
     WHERE guess.id = candidates.id
     RETURNING guess."gameId"
 )
-INSERT INTO changed_game_guesses SELECT "gameId" FROM moved ON CONFLICT DO NOTHING;
+INSERT INTO games_to_repair SELECT "gameId" FROM moved ON CONFLICT DO NOTHING;
 
 -- The foreign key cascades to any guesses still attached to the discarded games.
 DELETE FROM "Game"
@@ -78,12 +78,24 @@ WITH numbered AS (
     WHERE guess.id = numbered.id AND (numbered.position > 6 OR numbered.after_win)
     RETURNING guess."gameId"
 )
-INSERT INTO changed_game_guesses SELECT "gameId" FROM trimmed ON CONFLICT DO NOTHING;
+INSERT INTO games_to_repair SELECT "gameId" FROM trimmed ON CONFLICT DO NOTHING;
+
+-- A race can leave a terminal guess list with a stale status even if no guesses changed.
+INSERT INTO games_to_repair
+SELECT game.id
+FROM game_day_rank AS ranked
+JOIN "Game" AS game ON game.id = ranked.id
+WHERE ranked.rank = 1
+    AND (
+        (ranked.has_win AND game.status <> 'WON')
+        OR (NOT ranked.has_win AND ranked.guess_count >= 6 AND game.status <> 'COMPLETE')
+    )
+ON CONFLICT DO NOTHING;
 
 WITH repaired AS (
     SELECT game.id, COUNT(guess.id) AS guess_count, BOOL_OR(guess.guess = game.word) AS has_win
-    FROM changed_game_guesses AS changed
-    JOIN "Game" AS game ON game.id = changed.id
+    FROM games_to_repair AS target
+    JOIN "Game" AS game ON game.id = target.id
     LEFT JOIN "Guess" AS guess ON guess."gameId" = game.id
     GROUP BY game.id
 )

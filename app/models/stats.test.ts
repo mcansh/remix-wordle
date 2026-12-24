@@ -12,7 +12,7 @@ function finished(dayKey: string, won: boolean, guessCount = 1): FinishedGame {
 
 describe("game day key", () => {
 	it("uses the same calendar day as today's game range", () => {
-		let now = new Date(2026, 4, 8, 15, 30)
+		let now = new Date("2026-05-08T15:30:00.000Z")
 		let { start, end } = getTodayRange(now)
 
 		expect(gameDay(now).getTime()).toBe(start.getTime())
@@ -149,9 +149,8 @@ describe("loadPlayerStats", () => {
 	})
 
 	it("ignores today's unfinished game so the current streak stays intact", async () => {
-		let yesterday = new Date()
-		yesterday.setDate(yesterday.getDate() - 1)
-		yesterday.setHours(12, 0, 0, 0)
+		let now = new Date("2026-05-08T12:00:00.000Z")
+		let yesterday = new Date("2026-05-07T12:00:00.000Z")
 
 		await gameDb.create({
 			data: {
@@ -167,11 +166,12 @@ describe("loadPlayerStats", () => {
 				userId: "user-1",
 				word: "other",
 				status: "IN_PROGRESS",
+				createdAt: now,
 				guesses: [{ guess: "baker" }],
 			},
 		})
 
-		let stats = await loadPlayerStats("user-1", new Date(), null)
+		let stats = await loadPlayerStats("user-1", now, null)
 
 		expect(stats.played).toBe(1)
 		expect(stats.currentStreak).toBe(1)
@@ -180,13 +180,30 @@ describe("loadPlayerStats", () => {
 		expect(stats.highlightGuess).toBeNull()
 	})
 
+	it("counts consecutive game days when both games were created after UTC midnight", async () => {
+		let createdAt = new Date("2026-05-08T00:00:01.000Z")
+		for (let day of [new Date("2026-05-07"), new Date("2026-05-08")]) {
+			await gameDb.create({
+				data: {
+					userId: "user-1",
+					word: "apple",
+					status: "WON",
+					day,
+					createdAt,
+					guesses: [{ guess: "apple" }],
+				},
+			})
+		}
+
+		let stats = await loadPlayerStats("user-1", createdAt)
+
+		expect(stats.currentStreak).toBe(2)
+		expect(stats.maxStreak).toBe(2)
+	})
+
 	it("highlights the latest win when the caller does not pass a guess", async () => {
-		let older = new Date()
-		older.setDate(older.getDate() - 3)
-		older.setHours(12, 0, 0, 0)
-		let newer = new Date()
-		newer.setDate(newer.getDate() - 1)
-		newer.setHours(12, 0, 0, 0)
+		let older = new Date("2026-05-05T12:00:00.000Z")
+		let newer = new Date("2026-05-07T12:00:00.000Z")
 
 		await gameDb.create({
 			data: {
@@ -207,7 +224,7 @@ describe("loadPlayerStats", () => {
 			},
 		})
 
-		let stats = await loadPlayerStats("user-1", new Date())
+		let stats = await loadPlayerStats("user-1", new Date("2026-05-08T12:00:00.000Z"))
 
 		expect(stats.highlightGuess).toBe(2)
 	})
