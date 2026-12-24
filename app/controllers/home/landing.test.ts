@@ -14,8 +14,6 @@ import {
 	SITE_TITLE,
 	SITE_URL,
 } from "#app/constants.ts"
-import { ROBOTS_TXT } from "#app/controllers/robots.ts"
-import { SITEMAP_XML } from "#app/controllers/sitemap.ts"
 import { router } from "#app/router.ts"
 import {
 	assertContains,
@@ -203,35 +201,23 @@ describe("logged-in home stays the game", () => {
 })
 
 describe("robots.txt and sitemap.xml", () => {
-	it("serves robots.txt that allows the landing page and points at the sitemap", async () => {
-		let response = await router.fetch("https://wordle.mcan.sh/robots.txt")
+	it("keeps robots.txt allowing the landing page and pointing at the sitemap", () => {
+		let body = publicFile("robots.txt")
 
-		expect(response.status).toBe(200)
-		expect(response.headers.get("Content-Type")).toMatch(/text\/plain/i)
-
-		let body = await response.text()
-		expect(body).toBe(ROBOTS_TXT)
 		expect(body).toContain("User-agent: *")
 		expect(body).toContain("Allow: /")
 		expect(body).toContain("Sitemap: https://wordle.mcan.sh/sitemap.xml")
 		expect(body).not.toMatch(/Disallow:\s*\//)
-		expect(publicFile("robots.txt")).toBe(ROBOTS_TXT)
 	})
 
-	it("serves a sitemap that lists only the public landing page", async () => {
-		let response = await router.fetch("https://wordle.mcan.sh/sitemap.xml")
+	it("keeps a sitemap that lists only the public landing page", () => {
+		let body = publicFile("sitemap.xml")
 
-		expect(response.status).toBe(200)
-		expect(response.headers.get("Content-Type")).toMatch(/xml/i)
-
-		let body = await response.text()
-		expect(body).toBe(SITEMAP_XML)
 		assertContains(body, SITE_URL)
 		assertNotContains(body, "/login")
 		assertNotContains(body, "/register")
 		assertNotContains(body, "/history")
 		assertNotContains(body, "/health")
 		assertNotContains(body, "wordle.mcansh.com")
-		expect(publicFile("sitemap.xml")).toBe(SITEMAP_XML)
 	})
 })

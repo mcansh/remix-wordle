@@ -19,8 +19,6 @@ import { resetPasswordController } from "./controllers/auth/reset-password/contr
 import { health } from "./controllers/health.tsx"
 import { history } from "./controllers/history/controller.tsx"
 import { home } from "./controllers/home/controller.tsx"
-import { robots } from "./controllers/robots.ts"
-import { sitemap } from "./controllers/sitemap.ts"
 import { stats } from "./controllers/stats.tsx"
 import { loadAuth } from "./middleware/auth.ts"
 import { loadEmail } from "./middleware/email.ts"
@@ -90,6 +88,4 @@ router.map(routes.auth.register, registerController)
 router.map(routes.auth.forgotPassword, forgotPasswordController)
 router.map(routes.auth.resetPassword, resetPasswordController)
 router.map(routes.health, health)
-router.map(routes.robots, robots)
-router.map(routes.sitemap, sitemap)
 router.map(routes.stats, stats)
