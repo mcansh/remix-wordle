@@ -52,6 +52,28 @@ describe("GuessForm", () => {
 
 		expect(html.match(/<input[^>]*name="letter"/g)?.length ?? 0).toBe(5)
 		expect(html).toContain("border-red-500")
+		expect(html).toContain("guess-row-shake")
+	})
+
+	it("keeps rejected letters in the inputs", async () => {
+		let html = await renderToString(
+			<GuessForm
+				currentGuess={0}
+				error="ZZZZZ is not a valid word"
+				letters={["z", "z", "z", "z", "z"]}
+			/>,
+		)
+
+		expect(html.match(/value="z"/g)?.length ?? 0).toBe(5)
+		expect(html).toContain("guess-row-shake")
+	})
+
+	it("does not shake a row that has no error", async () => {
+		let html = await renderToString(<GuessForm currentGuess={0} letters={["a"]} />)
+
+		expect(html).toContain('value="a"')
+		expect(html.includes('value="undefined"')).toBe(false)
+		expect(html.includes("guess-row-shake")).toBe(false)
 	})
 
 	it("first input has auto focus", async () => {
