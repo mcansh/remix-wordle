@@ -341,14 +341,15 @@ describe("player flows", () => {
 			keyboard.getByRole("button", { name: "Enter", exact: true }).click(),
 		])
 		await page.getByText("ZZZZZ is not a valid word").waitFor()
+		await page.waitForLoadState("networkidle")
 		expect(await inputs.nth(0).inputValue()).toBe("z")
 		expect(await inputs.nth(4).inputValue()).toBe("z")
 
 		await keyboard.getByRole("button", { name: "Backspace", exact: true }).click()
-		expect(await inputs.nth(4).inputValue()).toBe("")
-		await inputs.nth(4).focus()
-		await z.click()
+		expect(await inputs.nth(0).inputValue()).toBe("")
 		expect(await inputs.nth(4).inputValue()).toBe("z")
+		await z.click()
+		expect(await inputs.nth(0).inputValue()).toBe("z")
 	})
 
 	it("keeps focus on Backspace when later letters are filled", async (t) => {
