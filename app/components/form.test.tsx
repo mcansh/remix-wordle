@@ -5,11 +5,6 @@ import { describe, it } from "remix/test"
 import { GuessForm } from "./form.tsx"
 
 describe("GuessForm", () => {
-	it.skip("renders 5 letter inputs", async () => {
-		let html = await renderToString(<GuessForm currentGuess={0} />)
-		expect(html.match(/<input[^>]*name="letter"/g)?.length ?? 0).toBe(5)
-	})
-
 	it("renders inputs with correct labels", async () => {
 		let html = await renderToString(<GuessForm currentGuess={0} />)
 

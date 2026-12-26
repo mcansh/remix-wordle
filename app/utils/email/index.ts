@@ -51,7 +51,3 @@ export function getEmailTransport(): EmailTransport {
 		replyTo: env.EMAIL_REPLY_TO,
 	})
 }
-
-export async function sendEmail(message: EmailMessage) {
-	await getEmailTransport().send(message)
-}
