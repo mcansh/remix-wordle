@@ -138,27 +138,32 @@ describe("player stats", () => {
 	})
 
 	it("names every guess tied for the most wins", async () => {
-		let yesterday = new Date()
-		yesterday.setDate(yesterday.getDate() - 1)
-		yesterday.setHours(12, 0, 0, 0)
-		for (let word of ["apple", "baker"]) {
+		let daysAgo = (days: number) => {
+			let date = new Date()
+			date.setDate(date.getDate() - days)
+			date.setHours(12, 0, 0, 0)
+			return date
+		}
+		let twoGuessDays = [4, 3]
+		for (let [index, word] of ["apple", "baker"].entries()) {
 			await gameDb.create({
 				data: {
 					userId: "user-test",
 					word,
 					status: "WON",
-					createdAt: yesterday,
+					createdAt: daysAgo(twoGuessDays[index] ?? 4),
 					guesses: [{ guess: "crane" }, { guess: word }],
 				},
 			})
 		}
-		for (let word of ["crane", "slate"]) {
+		let fiveGuessDays = [2, 1]
+		for (let [index, word] of ["crane", "slate"].entries()) {
 			await gameDb.create({
 				data: {
 					userId: "user-test",
 					word,
 					status: "WON",
-					createdAt: yesterday,
+					createdAt: daysAgo(fiveGuessDays[index] ?? 2),
 					guesses: [
 						{ guess: "apple" },
 						{ guess: "baker" },

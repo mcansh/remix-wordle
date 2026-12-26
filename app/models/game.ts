@@ -1,5 +1,4 @@
 import { Result, TaggedError, UnhandledException } from "better-result"
-import { endOfDay, format, startOfDay } from "date-fns"
 
 import { WORD_LENGTH } from "#app/constants.ts"
 import type { Game, User } from "#app/generated/prisma/client.ts"
@@ -47,6 +46,7 @@ const FULL_GAME_SELECT = {
 	id: true,
 	createdAt: true,
 	updatedAt: true,
+	day: true,
 	guesses: {
 		orderBy: { createdAt: "asc" },
 		select: { guess: true },
@@ -58,39 +58,55 @@ const FULL_GAME_SELECT = {
 export type FullGame = Prisma.GameGetPayload<{ select: typeof FULL_GAME_SELECT }>
 
 export function gameDay(now: Date) {
-	return startOfDay(now)
+	return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
 }
 
 export function gameDayKey(now: Date) {
-	return format(gameDay(now), "yyyy-MM-dd")
+	let day = gameDay(now)
+	let year = String(day.getUTCFullYear()).padStart(4, "0")
+	let month = String(day.getUTCMonth() + 1).padStart(2, "0")
+	let date = String(day.getUTCDate()).padStart(2, "0")
+	return `${year}-${month}-${date}`
 }
 
 export function getTodayRange(now: Date) {
 	let start = gameDay(now)
-	let end = endOfDay(start)
+	let end = new Date(start.getTime() + 24 * 60 * 60 * 1000 - 1)
 	return { start, end }
 }
 
-export async function getTodaysGame(userId: User["id"]): Promise<FullGame> {
-	let now = new Date()
-	let { start, end } = getTodayRange(now)
+export function statusAfterGuess(previousGuesses: Array<string>, guess: string, answer: string) {
+	let won = computeGuess(guess, answer).every((letter) => letter.state === LetterState.Match)
 
-	let game = await db.game.findFirst({
+	if (won) return GameStatus.WON
+	if (previousGuesses.length + 1 >= TOTAL_GUESSES) return GameStatus.COMPLETE
+
+	return GameStatus.IN_PROGRESS
+}
+
+export async function getTodaysGame(userId: User["id"]): Promise<FullGame> {
+	let day = gameDay(new Date())
+	let existing = await db.game.findUnique({
 		select: FULL_GAME_SELECT,
-		where: {
-			userId,
-			createdAt: {
-				gte: start,
-				lte: end,
-			},
-		},
+		where: { userId_day: { userId, day } },
 	})
 
-	if (!game) {
-		game = await createGame(userId)
-	}
+	if (existing) return existing
 
-	return game
+	try {
+		return await createGame(userId, day)
+	} catch (error) {
+		if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+			let game = await db.game.findUnique({
+				select: FULL_GAME_SELECT,
+				where: { userId_day: { userId, day } },
+			})
+
+			if (game) return game
+		}
+
+		throw error
+	}
 }
 
 export type GameBoard = ReturnType<typeof getFullBoard>
@@ -122,10 +138,11 @@ export function getFullBoard(game: FullGame) {
 	}
 }
 
-export async function createGame(userId: User["id"]): Promise<FullGame> {
+export async function createGame(userId: User["id"], day = gameDay(new Date())): Promise<FullGame> {
 	let game = await db.game.create({
 		data: {
 			userId,
+			day,
 			word: getRandomWord(),
 			status: GameStatus.EMPTY,
 		},
@@ -166,23 +183,49 @@ export async function createGuess(
 	}
 
 	let result = await Result.tryPromise({
-		try: async () => {
-			let computedGuess = computeGuess(guessedWord, game.word)
-			let won = computedGuess.every((l) => l.state === LetterState.Match)
-			await db.game.update({
-				where: { id: game.id },
-				data: {
-					guesses: { create: { guess: guessedWord } },
-					status: won
-						? GameStatus.WON
-						: game.guesses.length + 1 >= TOTAL_GUESSES
-							? GameStatus.COMPLETE
-							: GameStatus.IN_PROGRESS,
-				},
-			})
-			return
-		},
+		try: () =>
+			db.$transaction(async (tx) => {
+				await tx.$queryRaw`SELECT id FROM "Game" WHERE id = ${game.id} FOR UPDATE`
+				let fresh = await tx.game.findUnique({
+					where: { id: game.id },
+					select: FULL_GAME_SELECT,
+				})
+
+				if (!fresh) {
+					throw new GameNotFoundError({ message: "Game not found", gameId: game.id })
+				}
+
+				if (fresh.guesses.length >= TOTAL_GUESSES || isGameComplete(fresh.status)) {
+					throw new GameAlreadyCompleteError({ message: "Game is already complete" })
+				}
+
+				if (fresh.guesses.some((entry) => entry.guess === guessedWord)) {
+					throw new DuplicateGuessError({
+						message: `You already guessed "${guessedWord.toUpperCase()}"`,
+					})
+				}
+
+				await tx.game.update({
+					where: { id: fresh.id },
+					data: {
+						guesses: { create: { guess: guessedWord } },
+						status: statusAfterGuess(
+							fresh.guesses.map((entry) => entry.guess),
+							guessedWord,
+							fresh.word,
+						),
+					},
+				})
+			}),
 		catch: (error) => {
+			if (error instanceof GameAlreadyCompleteError || error instanceof DuplicateGuessError) {
+				return error
+			}
+
+			if (error instanceof GameNotFoundError) {
+				return new CreateGuessFailedError({ message: error.message, cause: error })
+			}
+
 			if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
 				return new DuplicateGuessError({
 					message: `You already guessed "${guessedWord.toUpperCase()}"`,

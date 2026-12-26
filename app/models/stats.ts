@@ -146,7 +146,7 @@ export async function loadPlayerStats(
 	let games = await db.game.findMany({
 		where: { userId },
 		select: {
-			createdAt: true,
+			day: true,
 			status: true,
 			guesses: { select: { guess: true } },
 		},
@@ -156,7 +156,7 @@ export async function loadPlayerStats(
 	for (let game of games) {
 		if (game.status !== GameStatus.WON && game.status !== GameStatus.COMPLETE) continue
 		finished.push({
-			dayKey: gameDayKey(game.createdAt),
+			dayKey: gameDayKey(game.day),
 			won: game.status === GameStatus.WON,
 			guessCount: game.guesses.length,
 		})

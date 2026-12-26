@@ -1,8 +1,8 @@
 import type { ConnectionOptions } from "bullmq"
 import { Queue, Worker } from "bullmq"
-import { startOfDay } from "date-fns"
 
 import { env } from "#app/env.ts"
+import { gameDay } from "#app/models/game.ts"
 
 import { db } from "./db.ts"
 
@@ -27,8 +27,8 @@ const worker = new Worker(
 		let incompleteGames = await db.game.findMany({
 			where: {
 				status: { in: ["IN_PROGRESS", "EMPTY"] },
-				createdAt: {
-					lt: startOfDay(new Date()), // games created before today
+				day: {
+					lt: gameDay(new Date()),
 				},
 			},
 		})
