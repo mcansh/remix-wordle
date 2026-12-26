@@ -88,8 +88,11 @@ export const WordleBoard = clientEntry(
 		}
 
 		function handleBackspace(index: number, virtual = false) {
-			if (letters[index] !== "") {
+			let clearedCurrent = letters[index] !== ""
+			if (clearedCurrent) {
 				letters[index] = ""
+			} else if (virtual && !hasFilledLetterAfter(letters, index) && index > 0) {
+				letters[index - 1] = ""
 			}
 			if (!hasFilledLetterAfter(letters, index) && index > 0) {
 				activeIndex = index - 1
