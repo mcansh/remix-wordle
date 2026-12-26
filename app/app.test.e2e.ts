@@ -61,6 +61,7 @@ async function register(page: Page, account: Account) {
 	await page.getByLabel("Username").fill(account.username)
 	await page.getByLabel("Password").fill(account.password)
 	await page.getByRole("button", { name: "Join now" }).click()
+	await page.getByRole("button", { name: "Submit Guess" }).waitFor()
 }
 
 async function login(page: Page, account: Account) {
