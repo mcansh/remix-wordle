@@ -26,6 +26,8 @@ Required: `SESSION_SECRET`, `DATABASE_URL`, `REDIS_URL`.
 
 Password reset email uses `app/utils/email`. Set `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` to send through Amazon SES. `AWS_REGION` defaults to `us-east-1`. `AWS_SES_CONFIGURATION_SET` defaults to `wordle-ses` so sends, deliveries, bounces, and complaints publish through SNS `wordle-ses-events` to Sessy at `https://sessy.mcan.sh`. Set `AWS_SES_CONFIGURATION_SET` to an empty string to omit `ConfigurationSetName`. Set `EMAIL_FROM` to override the default `wordle@mcan.sh`. Set `EMAIL_REPLY_TO` to add SES `ReplyToAddresses`. Set `APP_URL` to a fixed origin for reset links. In production, reset links use `APP_URL` when set, otherwise `https://wordle.mcan.sh`. `APP_URL` must be https in production. In development and test, a missing `APP_URL` uses the incoming request origin, and missing AWS credentials log the message through the console transport. Production throws if a reset email is requested without `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`.
 
+Railway runs a read-only SES preflight before migrations. Use `pnpm email:preflight` to check the service environment without sending email. The separately invoked, explicitly addressed `pnpm email:smoke --send-to <test-inbox>` sends a test message only after preflight succeeds. See [SES deployment gate](scripts/SES_DEPLOYMENT.md) for required IAM permissions and the delivery verification procedure.
+
 ## Remix and Pitlane
 
 This app uses Remix 3.2 and the `pitlane` umbrella. Import Vite and asset helpers from `pitlane/*` so `node_modules/pitlane/INDEX.md` stays the versioned index for the installed release.
