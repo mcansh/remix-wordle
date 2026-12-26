@@ -15,52 +15,57 @@ export type SesTransportOptions = {
 	client?: SesSendClient
 }
 
-export function createSesTransport(options: SesTransportOptions): EmailTransport {
-	let client =
-		options.client ??
-		new SESv2Client({
-			region: options.region,
-			credentials: {
-				accessKeyId: options.accessKeyId,
-				secretAccessKey: options.secretAccessKey,
+export function createSesClient(options: SesTransportOptions, maxAttempts?: number) {
+	return new SESv2Client({
+		region: options.region,
+		credentials: {
+			accessKeyId: options.accessKeyId,
+			secretAccessKey: options.secretAccessKey,
+		},
+		maxAttempts,
+	})
+}
+
+export function createSesSendEmailCommand(message: EmailMessage, options: SesTransportOptions) {
+	return new SendEmailCommand({
+		FromEmailAddress: message.from,
+		Destination: {
+			ToAddresses: [message.to],
+		},
+		Content: {
+			Simple: {
+				Subject: {
+					Data: message.subject,
+					Charset: "UTF-8",
+				},
+				Body: {
+					Text: {
+						Data: message.text,
+						Charset: "UTF-8",
+					},
+					...(message.html
+						? {
+								Html: {
+									Data: message.html,
+									Charset: "UTF-8",
+								},
+							}
+						: {}),
+				},
 			},
-		})
+		},
+		...replyToAddresses(message.replyTo ?? options.replyTo),
+		...configurationSetName(options.configurationSet),
+	})
+}
+
+export function createSesTransport(options: SesTransportOptions): EmailTransport {
+	let client = options.client ?? createSesClient(options)
 
 	return {
 		async send(message: EmailMessage) {
-			let command = new SendEmailCommand({
-				FromEmailAddress: message.from,
-				Destination: {
-					ToAddresses: [message.to],
-				},
-				Content: {
-					Simple: {
-						Subject: {
-							Data: message.subject,
-							Charset: "UTF-8",
-						},
-						Body: {
-							Text: {
-								Data: message.text,
-								Charset: "UTF-8",
-							},
-							...(message.html
-								? {
-										Html: {
-											Data: message.html,
-											Charset: "UTF-8",
-										},
-									}
-								: {}),
-						},
-					},
-				},
-				...replyToAddresses(message.replyTo ?? options.replyTo),
-				...configurationSetName(options.configurationSet),
-			})
-
 			try {
-				await client.send(command)
+				await client.send(createSesSendEmailCommand(message, options))
 			} catch (error) {
 				let detail = error instanceof Error ? error.message : String(error)
 				throw new Error(`SES rejected the email: ${detail}`)
