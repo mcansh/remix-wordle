@@ -1,6 +1,6 @@
 import { Result, TaggedError, UnhandledException } from "better-result"
 
-import { WORD_LENGTH } from "#app/constants.ts"
+import { TOTAL_GUESSES, WORD_LENGTH } from "#app/constants.ts"
 import type { Game, User } from "#app/generated/prisma/client.ts"
 import { GameStatus, Prisma } from "#app/generated/prisma/client.ts"
 import { db } from "#app/utils/db.ts"
@@ -13,8 +13,6 @@ import {
 	keyboardWithStatus,
 	LetterState,
 } from "#app/utils/game.ts"
-
-const TOTAL_GUESSES = 6
 
 class GameAlreadyCompleteError extends TaggedError("GameAlreadyCompleteError")<{
 	message: string
@@ -67,12 +65,6 @@ export function gameDayKey(now: Date) {
 	let month = String(day.getUTCMonth() + 1).padStart(2, "0")
 	let date = String(day.getUTCDate()).padStart(2, "0")
 	return `${year}-${month}-${date}`
-}
-
-export function getTodayRange(now: Date) {
-	let start = gameDay(now)
-	let end = new Date(start.getTime() + 24 * 60 * 60 * 1000 - 1)
-	return { start, end }
 }
 
 export function statusAfterGuess(previousGuesses: Array<string>, guess: string, answer: string) {
@@ -248,15 +240,7 @@ export async function createGuess(
 }
 
 export function createGuessErrorMessage(error: CreateGuessError): string {
-	if ("message" in error && typeof error.message === "string" && error.message.length > 0) {
-		return error.message
-	}
-
-	if (error instanceof UnhandledException) {
-		return "An unknown error occurred"
-	}
-
-	return "An unknown error occurred"
+	return error.message
 }
 
 export type GetGameByIdError = GameNotFoundError

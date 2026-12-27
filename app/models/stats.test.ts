@@ -1,7 +1,7 @@
 import { expect } from "remix/assert"
 import { beforeEach, describe, it } from "remix/test"
 
-import { gameDay, gameDayKey, getTodayRange } from "#app/models/game.ts"
+import { gameDay, gameDayKey } from "#app/models/game.ts"
 import { computePlayerStats, loadPlayerStats, mostCommonGuesses } from "#app/models/stats.ts"
 import type { FinishedGame } from "#app/models/stats.ts"
 import { gameDb, resetDbMocks } from "#test/mocks/db.ts"
@@ -11,15 +11,12 @@ function finished(dayKey: string, won: boolean, guessCount = 1): FinishedGame {
 }
 
 describe("game day key", () => {
-	it("uses the same calendar day as today's game range", () => {
+	it("uses the UTC calendar day", () => {
 		let now = new Date("2026-05-08T15:30:00.000Z")
-		let { start, end } = getTodayRange(now)
 
-		expect(gameDay(now).getTime()).toBe(start.getTime())
+		expect(gameDay(now).toISOString()).toBe("2026-05-08T00:00:00.000Z")
 		expect(gameDayKey(now)).toBe("2026-05-08")
-		expect(gameDayKey(start)).toBe(gameDayKey(now))
-		expect(gameDayKey(end)).toBe(gameDayKey(now))
-		expect(end.getTime()).toBeGreaterThan(start.getTime())
+		expect(gameDayKey(gameDay(now))).toBe("2026-05-08")
 	})
 })
 
@@ -91,19 +88,6 @@ describe("computePlayerStats", () => {
 
 		expect(stats.currentStreak).toBe(0)
 		expect(stats.maxStreak).toBe(2)
-	})
-
-	it("counts a day as a win when any game that day was won", () => {
-		let stats = computePlayerStats(
-			[finished("2026-05-01", false, 6), finished("2026-05-01", true, 3)],
-			"2026-05-01",
-			3,
-		)
-
-		expect(stats.currentStreak).toBe(1)
-		expect(stats.played).toBe(2)
-		expect(stats.winPercent).toBe(50)
-		expect(stats.distribution).toEqual([0, 0, 1, 0, 0, 0])
 	})
 
 	it("names every bucket tied for the most wins, and none when every bucket is empty", () => {

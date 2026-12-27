@@ -36,8 +36,7 @@ function shiftDayKey(key: string, days: number) {
 function dayOutcomes(games: Array<FinishedGame>) {
 	let days = new Map<string, boolean>()
 	for (let game of games) {
-		let wonAlready = days.get(game.dayKey) === true
-		days.set(game.dayKey, wonAlready || game.won)
+		days.set(game.dayKey, game.won)
 	}
 	return days
 }
