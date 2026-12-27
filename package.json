@@ -28,9 +28,7 @@
 		"@standard-schema/spec": "catalog:",
 		"bcryptjs": "catalog:",
 		"better-result": "catalog:",
-		"bullmq": "catalog:",
 		"clsx": "catalog:",
-		"date-fns": "catalog:",
 		"ioredis": "catalog:",
 		"pitlane": "catalog:",
 		"remix": "catalog:"
