@@ -57,24 +57,7 @@ function matchesWhere(record: Record<string, unknown>, where: Record<string, unk
 			let unique = expected as { userId?: string; day?: Date }
 			return record.userId === unique.userId && sameDay(record.day, unique.day)
 		}
-		let actual = record[key]
-		if (expected && typeof expected === "object") {
-			let range = expected as { gte?: Date; lte?: Date; lt?: Date; gt?: Date }
-			if (!(actual instanceof Date)) return false
-			if (range.gte instanceof Date && actual < range.gte) return false
-			if (range.lte instanceof Date && actual > range.lte) return false
-			if (range.lt instanceof Date && actual >= range.lt) return false
-			if (range.gt instanceof Date && actual <= range.gt) return false
-			if (
-				range.gte instanceof Date ||
-				range.lte instanceof Date ||
-				range.lt instanceof Date ||
-				range.gt instanceof Date
-			) {
-				return true
-			}
-		}
-		return actual === expected
+		return record[key] === expected
 	})
 }
 
@@ -265,12 +248,6 @@ export const redis = {
 			return previous
 		},
 	),
-	setEx: createMock(async (key: string, ttl: number, value: string) => {
-		redisStore.set(key, String(value))
-		redisTtls.set(key, ttl)
-		return "OK"
-	}),
-	expire: createMock(async () => 1),
 	ttl: createMock(async (key: string) => redisTtls.get(key) ?? -1),
 	disconnect() {
 		return undefined
@@ -334,8 +311,6 @@ const mocks = [
 	redis.del,
 	redis.getdel,
 	redis.eval,
-	redis.setEx,
-	redis.expire,
 	redis.ttl,
 	db.guess.create,
 ]

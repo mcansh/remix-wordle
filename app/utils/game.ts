@@ -1,10 +1,10 @@
 import wordBank from "./word-bank.json" with { type: "json" }
 
 export const LetterState = {
-	Blank: "Blank", // The letter is blank
-	Miss: "Miss", // Letter doesn't exist at all
-	Present: "Present", // Letter exists but wrong location
-	Match: "Match", // Letter exists and is in the right location
+	Blank: "Blank",
+	Miss: "Miss",
+	Present: "Present",
+	Match: "Match",
 } as const
 
 type LetterState = (typeof LetterState)[keyof typeof LetterState]
@@ -95,7 +95,6 @@ export function keyboardWithStatus(guesses: Array<{ letters: Array<ComputedGuess
 		.flatMap((guess) => guess.letters)
 		.filter((guess) => guess.state !== LetterState.Blank)
 
-	// map letters to best state for each letter
 	let states = new Map<string, LetterState>(
 		letters.reduce((acc, letter) => {
 			if (acc.has(letter.letter)) {
