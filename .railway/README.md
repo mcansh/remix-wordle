@@ -13,13 +13,13 @@ The checked-in file is not applied by deployments. Do not merge assuming product
 5. Run `railway config plan` (without `--show-values`). Confirm absolutely no additions/deletions or unexpected changes to any resource, variables, source, networking, sleep/replicas, or other fields. The only allowed differences are the build/deploy settings below. If any other change appears, stop and resolve it. If no differences appear, a reviewed apply still establishes the partial ownership.
 6. Only with separate approval for the reviewed plan, use `railway config apply` interactively. This can trigger deployment changes; verify saved settings, latest deployment, pre-deploy migration and `/health` in the Railway dashboard. Do not run migration manually against production or trigger email delivery. Once the cutover and applied settings are confirmed, remove `railway.json` in a separate PR. Do not remove it beforehand.
 
-| Setting | Expected value |
-| --- | --- |
-| Builder | Railpack |
-| Build | `pnpm build` |
-| Pre-deploy | `npx prisma migrate deploy` |
-| Start | `pnpm start` |
-| Healthcheck | `/health` |
-| Restart policy | On failure, 3 retries |
+| Setting        | Expected value              |
+| -------------- | --------------------------- |
+| Builder        | Railpack                    |
+| Build          | `pnpm build`                |
+| Pre-deploy     | `npx prisma migrate deploy` |
+| Start          | `pnpm start`                |
+| Healthcheck    | `/health`                   |
+| Restart policy | On failure, 3 retries       |
 
 [Railway migration docs](https://docs.railway.com/infrastructure-as-code#migrating-from-config-as-code) · [IaC reference](https://docs.railway.com/infrastructure-as-code/reference)
