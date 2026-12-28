@@ -6,13 +6,7 @@ import type { Controller } from "remix/router"
 import { REVEAL_WORD, ROBOTS_INDEX, WORD_LENGTH } from "#app/constants.ts"
 import { GameStatus } from "#app/generated/prisma/client.ts"
 import { getReturnToQuery } from "#app/middleware/auth.ts"
-import {
-	createGuess,
-	createGuessErrorMessage,
-	getFullBoard,
-	getTodaysGame,
-	isGameComplete,
-} from "#app/models/game.ts"
+import { createGuess, getFullBoard, getTodaysGame, isGameComplete } from "#app/models/game.ts"
 import { loadPlayerStats } from "#app/models/stats.ts"
 import { routes } from "#app/routes.ts"
 
@@ -73,7 +67,7 @@ export const home = {
 			let guessResult = await createGuess(auth.identity.user.id, guessedWord)
 
 			if (guessResult.isErr()) {
-				session.flash("error", createGuessErrorMessage(guessResult.error))
+				session.flash("error", guessResult.error.message)
 				session.flash(
 					"draft",
 					data.value.letters.map((letter) => letter.slice(0, 1)),
