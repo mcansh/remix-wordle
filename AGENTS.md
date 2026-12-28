@@ -28,7 +28,7 @@ Password reset email uses `app/utils/email`. Set `AWS_ACCESS_KEY_ID` and `AWS_SE
 
 ## Remix and Pitlane
 
-This app uses Remix 3.2 and the `pitlane` umbrella. Import Vite and asset helpers from `pitlane/*` so `node_modules/pitlane/INDEX.md` stays the versioned index for the installed release.
+This app uses Remix 3.5 and the `pitlane` umbrella. Import Vite and asset helpers from `pitlane/*` so `node_modules/pitlane/INDEX.md` stays the versioned index for the installed release.
 
 Official agent skills:
 
