@@ -75,6 +75,9 @@ catalogs:
     prisma:
       specifier: ^7.10.1
       version: 7.10.1
+    railway:
+      specifier: 3.26.0
+      version: 3.26.0
     remix:
       specifier: ^3.2.0
       version: 3.2.0
@@ -168,6 +171,9 @@ importers:
       prisma:
         specifier: 'catalog:'
         version: 7.10.1(@types/node@26.6.6)(@types/react@19.2.7)(magicast@0.5.2)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(typescript@7.0.2)
+      railway:
+        specifier: 'catalog:'
+        version: 3.26.0
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.4
@@ -468,6 +474,11 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@graphql-typed-document-node/core@3.3.0':
+    resolution: {integrity: sha512-crK4T0JUWj6LdSnXeSRgjXk3oJ36YfeTkJSDDjCv/K7n6gW9Nb+hzfzMaaJLuR3rQNduQQY8LywKILaK0UmWVQ==}
+    peerDependencies:
+      graphql: ^0.8.0 || ^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0 || ^14.0.0 || ^15.0.0 || ^16.0.0 || ^17.0.0
 
   '@grpc/grpc-js@1.14.3':
     resolution: {integrity: sha512-Iq8QQQ/7X3Sac15oB6p0FmUg/klxQvXLeileoqrTRGJYLV+/9tubbr9ipz0GKHjmXVsgFPo/+W+2cA8eNcR+XA==}
@@ -3677,6 +3688,16 @@ packages:
     resolution: {integrity: sha512-jd3COkaKVgGUW+ZHyEHCG9bH7RoaaiWuMgzsIBjUMVjLAaWGWpoUAVwljVvBHxRu/2qEHnadLGZrkutYUBPQJA==}
     engines: {node: '>=0.6'}
 
+  railway@3.26.0:
+    resolution: {integrity: sha512-LWDtwNAtTUtIy8yvMi7TS4bufppUvJ5fD3TTbxRd/mYjCNBfkeIKo9d9EYWwMq+IRIqR+TPCgnGKMBJ0rYAiLA==}
+    engines: {node: '>=22'}
+    hasBin: true
+    peerDependencies:
+      '@opentelemetry/api': ^1.9.0
+    peerDependenciesMeta:
+      '@opentelemetry/api':
+        optional: true
+
   range-parser@1.2.1:
     resolution: {integrity: sha512-Hrgsx+orqoygnmhFbKaHE6c296J+HTAQXoxEF6gNupROmmGJRoyzfG3ccAveqCBrwr/2yxQ5BVd/GTl5agOwSg==}
     engines: {node: '>= 0.6'}
@@ -4522,6 +4543,10 @@ snapshots:
 
   '@esbuild/win32-x64@0.27.7':
     optional: true
+
+  '@graphql-typed-document-node/core@3.3.0(graphql@16.13.2)':
+    dependencies:
+      graphql: 16.13.2
 
   '@grpc/grpc-js@1.14.3':
     dependencies:
@@ -7473,6 +7498,11 @@ snapshots:
     dependencies:
       es-define-property: 1.0.1
       side-channel: 1.1.1
+
+  railway@3.26.0:
+    dependencies:
+      '@graphql-typed-document-node/core': 3.3.0(graphql@16.13.2)
+      graphql: 16.13.2
 
   range-parser@1.2.1: {}
 

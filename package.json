@@ -47,6 +47,7 @@
 		"oxlint-tsgolint": "catalog:",
 		"playwright": "catalog:",
 		"prisma": "catalog:",
+		"railway": "catalog:",
 		"tailwindcss": "catalog:",
 		"typescript": "catalog:",
 		"vite": "catalog:",
