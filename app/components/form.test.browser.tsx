@@ -24,7 +24,7 @@ const EMPTY_GUESSES = Array.from({ length: 6 }, (_, row) => ({
 function renderBoard(t: TestContext) {
 	let { $, act, cleanup } = render(
 		<WordleBoard
-			currentGuess={0}
+			currentGuess={1}
 			guesses={EMPTY_GUESSES}
 			keyboard={EMPTY_BOARD}
 			interactive={true}
@@ -33,7 +33,7 @@ function renderBoard(t: TestContext) {
 	t.after(cleanup)
 
 	function letter(index: number) {
-		let input = $(`input[aria-label="letter ${index}"]`)
+		let input = $(`#current-guess input[aria-label="letter ${index}"]`)
 		if (!(input instanceof HTMLInputElement)) {
 			throw new Error("Expected letter inputs")
 		}
