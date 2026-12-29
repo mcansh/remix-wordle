@@ -1,6 +1,7 @@
 import { expect } from "remix/assert"
 import { beforeEach, describe, it } from "remix/test"
 
+import { TOTAL_GUESSES } from "#app/constants.ts"
 import { gameDay, gameDayKey } from "#app/models/game.ts"
 import { computePlayerStats, loadPlayerStats, mostCommonGuesses } from "#app/models/stats.ts"
 import type { FinishedGame } from "#app/models/stats.ts"
@@ -21,6 +22,16 @@ describe("game day key", () => {
 })
 
 describe("computePlayerStats", () => {
+	it("counts each possible win in its own guess bucket", () => {
+		let today = "2026-05-03"
+		for (let count = 1; count <= TOTAL_GUESSES; count++) {
+			let { distribution } = computePlayerStats([finished(today, true, count)], today, null)
+			expect(distribution).toHaveLength(TOTAL_GUESSES)
+			expect(distribution[count - 1]).toBe(1)
+			expect(distribution.reduce((sum, wins) => sum + wins, 0)).toBe(1)
+		}
+	})
+
 	it("resets the current streak across a missed day and keeps each win in the distribution", () => {
 		let stats = computePlayerStats(
 			[finished("2026-05-03", true, 4), finished("2026-05-01", true, 2)],
