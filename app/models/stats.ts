@@ -10,12 +10,7 @@ export type FinishedGame = {
 	guessCount: number
 }
 
-type NumberTuple<
-	Count extends number,
-	Items extends Array<number> = [],
-> = Items["length"] extends Count ? Items : NumberTuple<Count, [...Items, number]>
-
-export type GuessDistribution = NumberTuple<typeof TOTAL_GUESSES>
+export type GuessDistribution = Array<number>
 
 export type PlayerStats = {
 	played: number
@@ -114,7 +109,7 @@ export function computePlayerStats(
 ): PlayerStats {
 	let played = games.length
 	let wins = 0
-	let distribution = Array.from({ length: TOTAL_GUESSES }, () => 0) as GuessDistribution
+	let distribution = Array.from({ length: TOTAL_GUESSES }, () => 0)
 	for (let game of games) {
 		if (!game.won) continue
 		wins += 1
