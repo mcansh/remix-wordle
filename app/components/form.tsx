@@ -11,12 +11,12 @@ type GuessFormProps = {
 	currentGuess: number
 	error?: string
 	cheat?: boolean
-	letters?: Array<string>
-	formRef?: (node: HTMLFormElement | undefined) => void
-	inputRef?: (index: number, node: HTMLInputElement | undefined) => void
-	onLetterInput?: (index: number, value: string) => void
-	onBackspace?: (index: number) => void
-	onFocusLetter?: (index: number) => void
+	letters: Array<string>
+	formRef: (node: HTMLFormElement | undefined) => void
+	inputRef: (index: number, node: HTMLInputElement | undefined) => void
+	onLetterInput: (index: number, value: string) => void
+	onBackspace: (index: number) => void
+	onFocusLetter: (index: number) => void
 }
 
 export function GuessForm(handle: Handle<GuessFormProps>) {
@@ -41,18 +41,12 @@ export function GuessForm(handle: Handle<GuessFormProps>) {
 				class={clsx("grid grid-cols-5 gap-4", error ? "guess-row-shake" : undefined)}
 				id="current-guess"
 				autoComplete="off"
-				mix={
-					formRef
-						? [
-								ref<HTMLFormElement>((node, signal) => {
-									formRef(node)
-									signal.addEventListener("abort", () => {
-										formRef(undefined)
-									})
-								}),
-							]
-						: undefined
-				}
+				mix={[
+					ref<HTMLFormElement>((node, signal) => {
+						formRef(node)
+						signal.addEventListener("abort", () => formRef(undefined))
+					}),
+				]}
 			>
 				{cheat ? <input type="hidden" name="cheat" value="true" /> : null}
 				{LETTER_INPUTS.map((index) => (
@@ -60,11 +54,11 @@ export function GuessForm(handle: Handle<GuessFormProps>) {
 						key={`input-number-${index}`}
 						index={index}
 						errorMessage={error}
-						value={letters?.[index]}
-						inputRef={inputRef ? (node) => inputRef(index, node) : undefined}
-						onInput={onLetterInput ? (value) => onLetterInput(index, value) : undefined}
-						onBackspace={onBackspace ? () => onBackspace(index) : undefined}
-						onFocus={onFocusLetter ? () => onFocusLetter(index) : undefined}
+						value={letters[index] ?? ""}
+						inputRef={(node) => inputRef(index, node)}
+						onInput={(value) => onLetterInput(index, value)}
+						onBackspace={() => onBackspace(index)}
+						onFocus={() => onFocusLetter(index)}
 					/>
 				))}
 			</form>
