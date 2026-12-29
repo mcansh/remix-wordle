@@ -248,7 +248,6 @@ export const redis = {
 			return previous
 		},
 	),
-	ttl: createMock(async (key: string) => redisTtls.get(key) ?? -1),
 	disconnect() {
 		return undefined
 	},
@@ -311,7 +310,6 @@ const mocks = [
 	redis.del,
 	redis.getdel,
 	redis.eval,
-	redis.ttl,
 	db.guess.create,
 ]
 
