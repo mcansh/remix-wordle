@@ -3,83 +3,112 @@ import { render } from "remix/component/test"
 import type { TestContext } from "remix/test"
 import { describe, it } from "remix/test"
 
-import { GuessForm } from "./form.tsx"
+import { WordleBoard } from "./wordle-board.tsx"
 
-function renderGuessForm(t: TestContext) {
-	let { $, act, cleanup } = render(<GuessForm currentGuess={0} />)
+const EMPTY_BOARD = (
+	[
+		["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
+		["a", "s", "d", "f", "g", "h", "j", "k", "l"],
+		["z", "x", "c", "v", "b", "n", "m"],
+	] as const
+).map((row) => row.map((letter) => ({ letter, state: "Blank" as const })))
+
+const EMPTY_GUESSES = Array.from({ length: 6 }, (_, row) => ({
+	letters: Array.from({ length: 5 }, (_, col) => ({
+		id: `blank-${row}-${col}`,
+		letter: "",
+		state: "Blank" as const,
+	})),
+}))
+
+function renderBoard(t: TestContext) {
+	let { $, act, cleanup } = render(
+		<WordleBoard
+			currentGuess={0}
+			guesses={EMPTY_GUESSES}
+			keyboard={EMPTY_BOARD}
+			interactive={true}
+		/>,
+	)
 	t.after(cleanup)
-	let first = $('input[aria-label="letter 1"]')
-	let second = $('input[aria-label="letter 2"]')
-	let third = $('input[aria-label="letter 3"]')
-	if (
-		!(first instanceof HTMLInputElement) ||
-		!(second instanceof HTMLInputElement) ||
-		!(third instanceof HTMLInputElement)
-	) {
-		throw new Error("Expected letter inputs")
+
+	function letter(index: number) {
+		let input = $(`input[aria-label="letter ${index}"]`)
+		if (!(input instanceof HTMLInputElement)) {
+			throw new Error("Expected letter inputs")
+		}
+		return input
 	}
-	return { act, first, second, third }
+
+	return { act, letter }
 }
 
-describe("GuessForm", () => {
+async function typeLetter(
+	act: (fn: () => void) => Promise<void>,
+	input: HTMLInputElement,
+	value: string,
+) {
+	input.focus()
+	await act(() => {
+		input.value = value
+		input.dispatchEvent(new InputEvent("input", { bubbles: true, data: value }))
+	})
+}
+
+describe("WordleBoard letter input", () => {
 	it("selects the next letter after input", async (t) => {
-		let { act, first, second } = renderGuessForm(t)
-		first.focus()
-		await act(() => {
-			first.value = "a"
-			first.dispatchEvent(new InputEvent("input", { bubbles: true, data: "a" }))
-		})
-		expect(document.activeElement).toBe(second)
+		let { act, letter } = renderBoard(t)
+		await typeLetter(act, letter(1), "a")
+		expect(document.activeElement).toBe(letter(2))
 	})
 
 	it("clears the current letter and selects the previous letter on Backspace", async (t) => {
-		let { act, first, second } = renderGuessForm(t)
-		first.value = "a"
-		second.value = "b"
-		second.focus()
+		let { act, letter } = renderBoard(t)
+		await typeLetter(act, letter(1), "a")
+		await typeLetter(act, letter(2), "b")
+		letter(2).focus()
 		await act(() => {
-			second.dispatchEvent(
+			letter(2).dispatchEvent(
 				new KeyboardEvent("keydown", { key: "Backspace", bubbles: true, cancelable: true }),
 			)
 		})
-		expect(second.value).toBe("")
-		expect(document.activeElement).toBe(first)
-		expect(first.value).toBe("a")
-		expect(first.selectionStart).toBe(0)
-		expect(first.selectionEnd).toBe(1)
+		expect(letter(2).value).toBe("")
+		expect(document.activeElement).toBe(letter(1))
+		expect(letter(1).value).toBe("a")
+		expect(letter(1).selectionStart).toBe(0)
+		expect(letter(1).selectionEnd).toBe(1)
 	})
 
 	it("clears the current letter without rewinding focus when a later letter is filled", async (t) => {
-		let { act, first, second, third } = renderGuessForm(t)
-		first.value = "a"
-		second.value = "b"
-		third.value = "c"
-		second.focus()
+		let { act, letter } = renderBoard(t)
+		await typeLetter(act, letter(1), "a")
+		await typeLetter(act, letter(2), "b")
+		await typeLetter(act, letter(3), "c")
+		letter(2).focus()
 		await act(() => {
-			second.dispatchEvent(
+			letter(2).dispatchEvent(
 				new KeyboardEvent("keydown", { key: "Backspace", bubbles: true, cancelable: true }),
 			)
 		})
-		expect(second.value).toBe("")
-		expect(third.value).toBe("c")
-		expect(first.value).toBe("a")
-		expect(document.activeElement).toBe(second)
+		expect(letter(2).value).toBe("")
+		expect(letter(3).value).toBe("c")
+		expect(letter(1).value).toBe("a")
+		expect(document.activeElement).toBe(letter(2))
 	})
 
 	it("keeps focus when Backspace is pressed on an empty letter and a later letter is filled", async (t) => {
-		let { act, first, second, third } = renderGuessForm(t)
-		first.value = "a"
-		second.value = ""
-		third.value = "c"
-		second.focus()
+		let { act, letter } = renderBoard(t)
+		await typeLetter(act, letter(1), "a")
+		await typeLetter(act, letter(3), "c")
+		letter(2).focus()
 		await act(() => {
-			second.dispatchEvent(
+			letter(2).dispatchEvent(
 				new KeyboardEvent("keydown", { key: "Backspace", bubbles: true, cancelable: true }),
 			)
 		})
-		expect(second.value).toBe("")
-		expect(third.value).toBe("c")
-		expect(first.value).toBe("a")
-		expect(document.activeElement).toBe(second)
+		expect(letter(2).value).toBe("")
+		expect(letter(3).value).toBe("c")
+		expect(letter(1).value).toBe("a")
+		expect(document.activeElement).toBe(letter(2))
 	})
 })
