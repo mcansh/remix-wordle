@@ -1,47 +1,7 @@
 import { expect } from "remix/assert"
-import { render } from "remix/component/test"
-import type { TestContext } from "remix/test"
 import { describe, it } from "remix/test"
 
-import { WordleBoard } from "./wordle-board.tsx"
-
-const EMPTY_BOARD = (
-	[
-		["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
-		["a", "s", "d", "f", "g", "h", "j", "k", "l"],
-		["z", "x", "c", "v", "b", "n", "m"],
-	] as const
-).map((row) => row.map((letter) => ({ letter, state: "Blank" as const })))
-
-const EMPTY_GUESSES = Array.from({ length: 6 }, (_, row) => ({
-	letters: Array.from({ length: 5 }, (_, col) => ({
-		id: `blank-${row}-${col}`,
-		letter: "",
-		state: "Blank" as const,
-	})),
-}))
-
-function renderBoard(t: TestContext) {
-	let { $, act, cleanup } = render(
-		<WordleBoard
-			currentGuess={1}
-			guesses={EMPTY_GUESSES}
-			keyboard={EMPTY_BOARD}
-			interactive={true}
-		/>,
-	)
-	t.after(cleanup)
-
-	function letter(index: number) {
-		let input = $(`#current-guess input[aria-label="letter ${index}"]`)
-		if (!(input instanceof HTMLInputElement)) {
-			throw new Error("Expected letter inputs")
-		}
-		return input
-	}
-
-	return { act, letter }
-}
+import { renderBoard } from "./wordle-board.fixture.tsx"
 
 async function typeLetter(
 	act: (fn: () => void) => Promise<void>,
@@ -57,13 +17,13 @@ async function typeLetter(
 
 describe("WordleBoard letter input", () => {
 	it("selects the next letter after input", async (t) => {
-		let { act, letter } = renderBoard(t)
+		let { act, letter } = renderBoard(t, 1)
 		await typeLetter(act, letter(1), "a")
 		expect(document.activeElement).toBe(letter(2))
 	})
 
 	it("clears the current letter and selects the previous letter on Backspace", async (t) => {
-		let { act, letter } = renderBoard(t)
+		let { act, letter } = renderBoard(t, 1)
 		await typeLetter(act, letter(1), "a")
 		await typeLetter(act, letter(2), "b")
 		letter(2).focus()
@@ -80,7 +40,7 @@ describe("WordleBoard letter input", () => {
 	})
 
 	it("clears the current letter without rewinding focus when a later letter is filled", async (t) => {
-		let { act, letter } = renderBoard(t)
+		let { act, letter } = renderBoard(t, 1)
 		await typeLetter(act, letter(1), "a")
 		await typeLetter(act, letter(2), "b")
 		await typeLetter(act, letter(3), "c")
@@ -97,7 +57,7 @@ describe("WordleBoard letter input", () => {
 	})
 
 	it("keeps focus when Backspace is pressed on an empty letter and a later letter is filled", async (t) => {
-		let { act, letter } = renderBoard(t)
+		let { act, letter } = renderBoard(t, 1)
 		await typeLetter(act, letter(1), "a")
 		await typeLetter(act, letter(3), "c")
 		letter(2).focus()
