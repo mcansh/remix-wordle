@@ -1,4 +1,3 @@
-import { UnhandledException } from "better-result"
 import { expect } from "remix/assert"
 import { beforeEach, describe, it } from "remix/test"
 
@@ -7,14 +6,7 @@ import { LetterState } from "#app/utils/game.ts"
 import { assertErr, assertOk } from "#test/helpers.ts"
 import { gameDb, resetDbMocks } from "#test/mocks/db.ts"
 
-import {
-	createGuess,
-	createGuessErrorMessage,
-	getFullBoard,
-	getGameById,
-	getTodaysGame,
-	isGameComplete,
-} from "./game.ts"
+import { createGuess, getFullBoard, getGameById, getTodaysGame, isGameComplete } from "./game.ts"
 import type { FullGame } from "./game.ts"
 
 function buildGame(overrides: Partial<FullGame> = {}) {
@@ -73,7 +65,7 @@ describe("createGuess", () => {
 
 		assertErr(result)
 		expect(result.error._tag).toBe("GuessLengthError")
-		expect(createGuessErrorMessage(result.error)).toBe("You must guess a word of length 5")
+		expect(result.error.message).toBe("You must guess a word of length 5")
 		expect(gameDb.update).not.toHaveBeenCalled()
 	})
 
@@ -82,7 +74,7 @@ describe("createGuess", () => {
 
 		assertErr(result)
 		expect(result.error._tag).toBe("InvalidWordError")
-		expect(createGuessErrorMessage(result.error)).toBe("ZZZZZ is not a valid word")
+		expect(result.error.message).toBe("ZZZZZ is not a valid word")
 		expect(gameDb.update).not.toHaveBeenCalled()
 	})
 
@@ -100,7 +92,7 @@ describe("createGuess", () => {
 
 		assertErr(result)
 		expect(result.error._tag).toBe("DuplicateGuessError")
-		expect(createGuessErrorMessage(result.error)).toBe('You already guessed "APPLE"')
+		expect(result.error.message).toBe('You already guessed "APPLE"')
 		expect(console.error).toHaveBeenCalled()
 	})
 
@@ -114,7 +106,7 @@ describe("createGuess", () => {
 
 		assertErr(result)
 		expect(result.error._tag).toBe("CreateGuessFailedError")
-		expect(createGuessErrorMessage(result.error)).toBe("database unavailable")
+		expect(result.error.message).toBe("database unavailable")
 		expect(console.error).toHaveBeenCalled()
 	})
 
@@ -127,7 +119,7 @@ describe("createGuess", () => {
 
 		assertErr(result)
 		expect(result.error._tag).toBe("GameAlreadyCompleteError")
-		expect(createGuessErrorMessage(result.error)).toBe("Game is already complete")
+		expect(result.error.message).toBe("Game is already complete")
 		expect(gameDb.update).not.toHaveBeenCalled()
 	})
 
@@ -219,13 +211,6 @@ describe("getGameById", () => {
 		expect(result.value.currentGuess).toBe(2)
 		expect(result.value.guesses).toHaveLength(6)
 		expect(result.value.guesses[0]?.letters).toHaveLength(5)
-	})
-})
-
-describe("createGuessErrorMessage", () => {
-	it("returns unknown error fallback for UnhandledException", () => {
-		let error = new UnhandledException({ cause: "boom" })
-		expect(createGuessErrorMessage(error)).toContain("Unhandled exception")
 	})
 })
 

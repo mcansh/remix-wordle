@@ -61,6 +61,7 @@ async function register(page: Page, account: Account) {
 	await page.getByLabel("Username").fill(account.username)
 	await page.getByLabel("Password").fill(account.password)
 	await page.getByRole("button", { name: "Join now" }).click()
+	await page.getByRole("button", { name: "Submit Guess" }).waitFor()
 }
 
 async function login(page: Page, account: Account) {
@@ -277,6 +278,41 @@ describe("player flows", () => {
 		await page.getByText(`The word was ${word}`).waitFor()
 	})
 
+	it("keeps focus and scroll position while using virtual keys", async (t) => {
+		let page = await openApp(t)
+		await page.setViewportSize({ width: 320, height: 568 })
+		await register(page, uniqueAccount())
+		let keyboard = page.getByRole("group", { name: "Virtual keyboard" })
+		let inputs = page.locator("#current-guess").getByLabel(/^letter \d$/)
+		let q = keyboard.getByRole("button", { name: "q", exact: true })
+		let w = keyboard.getByRole("button", { name: "w", exact: true })
+		await q.waitFor()
+		await page.waitForLoadState("networkidle")
+		await q.press("Space")
+		expect(await inputs.first().inputValue()).toBe("q")
+		expect(await q.evaluate((key) => key.matches(":focus"))).toBe(true)
+		await page.keyboard.press("Tab")
+		expect(await w.evaluate((key) => key.matches(":focus"))).toBe(true)
+
+		await inputs.nth(1).focus()
+		await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+		let scrollY = await page.evaluate(() => window.scrollY)
+		expect(scrollY).toBeGreaterThan(0)
+
+		let z = keyboard.getByRole("button", { name: "z", exact: true })
+		let box = await z.boundingBox()
+		if (!box) throw new Error("Could not locate the Z key")
+		let touch = await page.context().newCDPSession(page)
+		await touch.send("Emulation.setTouchEmulationEnabled", { enabled: true })
+		await touch.send("Input.dispatchTouchEvent", {
+			type: "touchStart",
+			touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
+		})
+		await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+		expect(await inputs.nth(1).inputValue()).toBe("z")
+		expect(await page.evaluate(() => window.scrollY)).toBe(scrollY)
+	})
+
 	it("rejects an invalid guess", async (t) => {
 		let page = await openApp(t)
 
@@ -284,6 +320,37 @@ describe("player flows", () => {
 		await page.getByRole("button", { name: "Submit Guess" }).waitFor()
 		await submitGuess(page, "zzzzz")
 		await page.getByText("ZZZZZ is not a valid word").waitFor()
+	})
+
+	it("keeps a rejected virtual guess so the next key can edit it", async (t) => {
+		let page = await openApp(t)
+
+		await register(page, uniqueAccount())
+		let keyboard = page.getByRole("group", { name: "Virtual keyboard" })
+		let inputs = page.locator("#current-guess").getByLabel(/^letter \d$/)
+		let z = keyboard.getByRole("button", { name: "z", exact: true })
+		await z.waitFor()
+		await page.waitForLoadState("networkidle")
+
+		for (let index = 0; index < 5; index++) {
+			await z.click()
+		}
+		await Promise.all([
+			page.waitForResponse(
+				(response) => response.request().redirectedFrom()?.method() === "POST" && response.ok(),
+			),
+			keyboard.getByRole("button", { name: "Enter", exact: true }).click(),
+		])
+		await page.getByText("ZZZZZ is not a valid word").waitFor()
+		await page.waitForLoadState("networkidle")
+		expect(await inputs.nth(0).inputValue()).toBe("z")
+		expect(await inputs.nth(4).inputValue()).toBe("z")
+
+		await keyboard.getByRole("button", { name: "Backspace", exact: true }).click()
+		expect(await inputs.nth(0).inputValue()).toBe("")
+		expect(await inputs.nth(4).inputValue()).toBe("z")
+		await z.click()
+		expect(await inputs.nth(0).inputValue()).toBe("z")
 	})
 
 	it("keeps focus on Backspace when later letters are filled", async (t) => {

@@ -313,21 +313,17 @@ describe("keyboardWithStatus", () => {
 			throw new Error("Keyboard rows are not properly defined")
 		}
 
-		// First row
 		expect(row1).toHaveLength(10)
 		expect(row1.map((k) => k.letter)).toEqual(["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"])
 
-		// Second row
 		expect(row2).toHaveLength(9)
 		expect(row2.map((k) => k.letter)).toEqual(["a", "s", "d", "f", "g", "h", "j", "k", "l"])
 
-		// Third row
 		expect(row3).toHaveLength(7)
 		expect(row3.map((k) => k.letter)).toEqual(["z", "x", "c", "v", "b", "n", "m"])
 	})
 })
 
-// Additional edge cases for computeGuess
 describe("computeGuess - additional edge cases", () => {
 	it("handles empty strings", () => {
 		expect(letterStates("", "")).toEqual([])

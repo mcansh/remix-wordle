@@ -42,8 +42,6 @@ class GameNotFoundError extends TaggedError("GameNotFoundError")<{
 
 const FULL_GAME_SELECT = {
 	id: true,
-	createdAt: true,
-	updatedAt: true,
 	day: true,
 	guesses: {
 		orderBy: { createdAt: "asc" },
@@ -237,10 +235,6 @@ export async function createGuess(
 	}
 
 	return result
-}
-
-export function createGuessErrorMessage(error: CreateGuessError): string {
-	return error.message
 }
 
 export type GetGameByIdError = GameNotFoundError

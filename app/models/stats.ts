@@ -1,3 +1,4 @@
+import { TOTAL_GUESSES } from "#app/constants.ts"
 import { GameStatus } from "#app/generated/prisma/client.ts"
 import type { User } from "#app/generated/prisma/client.ts"
 import { gameDayKey } from "#app/models/game.ts"
@@ -9,7 +10,7 @@ export type FinishedGame = {
 	guessCount: number
 }
 
-export type GuessDistribution = [number, number, number, number, number, number]
+export type GuessDistribution = Array<number>
 
 export type PlayerStats = {
 	played: number
@@ -33,14 +34,6 @@ function shiftDayKey(key: string, days: number) {
 	return `${nextYear}-${nextMonth}-${nextDate}`
 }
 
-function dayOutcomes(games: Array<FinishedGame>) {
-	let days = new Map<string, boolean>()
-	for (let game of games) {
-		days.set(game.dayKey, game.won)
-	}
-	return days
-}
-
 function streakEndingAt(days: Map<string, boolean>, startKey: string) {
 	let count = 0
 	let key = startKey
@@ -52,7 +45,10 @@ function streakEndingAt(days: Map<string, boolean>, startKey: string) {
 }
 
 export function computeStreaks(games: Array<FinishedGame>, todayKey: string) {
-	let days = dayOutcomes(games)
+	let days = new Map<string, boolean>()
+	for (let game of games) {
+		days.set(game.dayKey, game.won)
+	}
 	let today = days.get(todayKey)
 	let currentStreak = 0
 	if (today === true) {
@@ -113,11 +109,11 @@ export function computePlayerStats(
 ): PlayerStats {
 	let played = games.length
 	let wins = 0
-	let distribution: GuessDistribution = [0, 0, 0, 0, 0, 0]
+	let distribution = Array.from({ length: TOTAL_GUESSES }, () => 0)
 	for (let game of games) {
 		if (!game.won) continue
 		wins += 1
-		if (game.guessCount >= 1 && game.guessCount <= 6) {
+		if (game.guessCount >= 1 && game.guessCount <= TOTAL_GUESSES) {
 			let index = game.guessCount - 1
 			let current = distribution[index]
 			if (current != null) distribution[index] = current + 1

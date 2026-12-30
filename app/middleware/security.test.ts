@@ -92,14 +92,13 @@ describe("securityHeaders", () => {
 		expect(result.headers.get("Referrer-Policy")).toBe("strict-origin-when-cross-origin")
 	})
 
-	it("rate limits through a real router but skips non-GET requests", async () => {
+	it("adds security headers through a real router", async () => {
 		let router = createRouter({
 			middleware: [
 				securityHeaders({
 					"Content-Security-Policy": {
 						"img-src": [SELF],
 					},
-					skip: (context) => context.request.method !== "GET",
 				}),
 			],
 		})
@@ -114,5 +113,6 @@ describe("securityHeaders", () => {
 		let post = await router.fetch(new Request("http://localhost", { method: "POST" }))
 
 		expect(post.status).toBe(200)
+		expect(post.headers.get("Content-Security-Policy")).toBe("img-src 'self'")
 	})
 })
