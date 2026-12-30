@@ -16,6 +16,13 @@ async function typeLetter(
 }
 
 describe("WordleBoard letter input", () => {
+	it("limits each letter input to one character", async (t) => {
+		let { inputs } = renderBoard(t, 1)
+		for (let input of inputs) {
+			expect(input.maxLength).toBe(1)
+		}
+	})
+
 	it("selects the next letter after input", async (t) => {
 		let { act, letter } = renderBoard(t, 1)
 		await typeLetter(act, letter(1), "a")
