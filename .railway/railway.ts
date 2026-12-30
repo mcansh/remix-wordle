@@ -23,6 +23,7 @@ export default defineRailway((ctx) => {
 					healthcheckPath: "/health",
 					restartPolicyType: "ON_FAILURE",
 					restartPolicyMaxRetries: 3,
+					sleepApplication: true,
 				},
 			}),
 		],
