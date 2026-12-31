@@ -2,23 +2,7 @@ import { expect } from "remix/assert"
 import { parse, parseSafe } from "remix/data-schema"
 import { describe, it } from "remix/test"
 
-import { router } from "#app/router.ts"
-import { assertContains, loginAsCustomer, requestWithSession } from "#test/helpers.ts"
-
 import { guessWordSchema } from "./controller.tsx"
-
-describe.skip("marketing handlers", () => {
-	it("GET / returns home page", async () => {
-		let sessionId = await loginAsCustomer(router)
-		let request = requestWithSession("https://remix.run/", sessionId)
-		let response = await router.fetch(request)
-
-		expect(response.status).toBe(3)
-		let html = await response.text()
-		assertContains(html, "Remix Wordle")
-		assertContains(html, "Submit Guess")
-	})
-})
 
 describe("guessWord", () => {
 	it("submits a valid guess", async () => {
