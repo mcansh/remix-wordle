@@ -5,11 +5,11 @@ import type { Handle } from "remix/component"
 type LetterInputProps = {
 	errorMessage?: string | null
 	index: number
-	value?: string
-	inputRef?: (node: HTMLInputElement | undefined) => void
-	onInput?: (value: string) => void
-	onBackspace?: () => void
-	onFocus?: () => void
+	value: string
+	inputRef: (node: HTMLInputElement | undefined) => void
+	onInput: (value: string) => void
+	onBackspace: () => void
+	onFocus: () => void
 }
 
 export function LetterInput(handle: Handle<LetterInputProps>) {
@@ -30,40 +30,24 @@ export function LetterInput(handle: Handle<LetterInputProps>) {
 				autoFocus={index === 0}
 				value={value}
 				mix={[
-					...(inputRef
-						? [
-								ref<HTMLInputElement>((node, signal) => {
-									inputRef(node)
-									signal.addEventListener("abort", () => {
-										inputRef(undefined)
-									})
-								}),
-							]
-						: []),
-					...(onInput
-						? [
-								on<HTMLInputElement, "input">("input", (event) => {
-									onInput(event.currentTarget.value)
-								}),
-							]
-						: []),
-					...(onBackspace
-						? [
-								on<HTMLInputElement, "keydown">("keydown", (event) => {
-									if (event.key === "Backspace") {
-										event.preventDefault()
-										onBackspace()
-									}
-								}),
-							]
-						: []),
-					...(onFocus
-						? [
-								on<HTMLInputElement, "focus">("focus", () => {
-									onFocus()
-								}),
-							]
-						: []),
+					ref<HTMLInputElement>((node, signal) => {
+						inputRef(node)
+						signal.addEventListener("abort", () => {
+							inputRef(undefined)
+						})
+					}),
+					on<HTMLInputElement, "input">("input", (event) => {
+						onInput(event.currentTarget.value)
+					}),
+					on<HTMLInputElement, "keydown">("keydown", (event) => {
+						if (event.key === "Backspace") {
+							event.preventDefault()
+							onBackspace()
+						}
+					}),
+					on<HTMLInputElement, "focus">("focus", () => {
+						onFocus()
+					}),
 				]}
 			/>
 		)
