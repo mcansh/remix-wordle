@@ -30,8 +30,9 @@ needs these read permissions:
 Grant only the necessary read permissions; the check does not create, verify, or
 modify AWS resources. It fails on denied permissions, invalid credentials, missing
 or unverified identities, sandbox or disabled account sending, or the wrong,
-missing or disabled configuration set. Each preflight has a 15-second deadline
-and does not retry. Error output intentionally excludes raw AWS responses.
+missing or disabled configuration set. Each preflight has a 15-second deadline.
+Throttled read requests use the AWS SDK retry. Error output intentionally excludes
+raw AWS responses.
 
 ## 2. Read-only verification
 

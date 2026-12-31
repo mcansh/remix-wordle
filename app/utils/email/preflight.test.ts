@@ -157,6 +157,29 @@ describe("SES deployment CLI", () => {
 		expect(result.records.length).toBe(3)
 	})
 
+	it("retries a throttled inherited domain identity lookup", async () => {
+		let domainLookups = 0
+		let result = await run(["preflight"], {}, (request) => {
+			if (request.path === "/v2/email/identities/mcan.sh") {
+				domainLookups++
+				if (domainLookups === 1) {
+					return { status: 429, error: "TooManyRequestsException", body: {} }
+				}
+			}
+			return success(request)
+		})
+		expect(result.code).toBe(0)
+		expect(result.output).toContain("SES preflight passed in eu-west-1")
+		expect(result.records.map((record) => record.path)).toEqual([
+			"/v2/email/account",
+			"/v2/email/identities/wordle@mcan.sh",
+			"/v2/email/identities/mcan.sh",
+			"/v2/email/identities/mcan.sh",
+			"/v2/email/configuration-sets/wordle-ses",
+		])
+		expect(result.records.every((record) => record.method === "GET")).toBe(true)
+	})
+
 	it("rejects missing credentials, invalid region, sender or configuration set before network access", async () => {
 		for (let overrides of [
 			{ AWS_ACCESS_KEY_ID: "" },

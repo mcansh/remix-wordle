@@ -21,18 +21,24 @@ async function main(args: Array<string>) {
 
 	let config = readSesDeploymentConfig(process.env)
 	// Explicit credentials, same region and message builder as the application.
-	// Do not retry an ambiguous smoke send and risk a duplicate delivered email.
-	let client = createSesClient(config, 1)
+	// Preflight reads keep the SDK retry so a throttled GetEmailIdentity can succeed.
+	let client = createSesClient(config)
 	try {
 		await preflightSes(config, client)
 		console.log(
 			`SES preflight passed in ${config.region}: sender, production access and wordle-ses verified.`,
 		)
 		if (smoke) {
-			let messageId = await smokeTestSes(config, client, smoke)
-			console.log(
-				`SES accepted the smoke message (MessageId: ${messageId}). Verify the inbox and Sessy delivery event.`,
-			)
+			// Do not retry an ambiguous smoke send and risk a duplicate delivered email.
+			let sendClient = createSesClient(config, 1)
+			try {
+				let messageId = await smokeTestSes(config, sendClient, smoke)
+				console.log(
+					`SES accepted the smoke message (MessageId: ${messageId}). Verify the inbox and Sessy delivery event.`,
+				)
+			} finally {
+				sendClient.destroy()
+			}
 		}
 	} finally {
 		client.destroy()
