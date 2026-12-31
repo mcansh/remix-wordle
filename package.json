@@ -12,6 +12,8 @@
 		"build": "vite build",
 		"check": "oxfmt --check && oxlint && tsc --noEmit",
 		"dev": "vite dev",
+		"email:preflight": "node ./scripts/ses-check.ts preflight",
+		"email:smoke": "node ./scripts/ses-check.ts smoke",
 		"format": "oxfmt",
 		"lint": "oxlint --fix",
 		"preview": "vite preview",

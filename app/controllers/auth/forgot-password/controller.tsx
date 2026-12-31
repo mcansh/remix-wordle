@@ -86,14 +86,14 @@ export const forgotPasswordController = {
 							html: `<p>Reset your password with this link:</p><p><a ses:no-track href="${resetUrl}">${resetUrl}</a></p><p>This link expires in 1 hour.</p>`,
 						})
 						delivered = true
-					} catch (error) {
+					} catch {
 						await discardPasswordResetToken(
 							email,
 							ticket.user.id,
 							ticket.token,
 							ticket.cooldownOwner,
 						)
-						console.error(error)
+						console.error("Password reset email delivery failed")
 					}
 
 					if (delivered) {
