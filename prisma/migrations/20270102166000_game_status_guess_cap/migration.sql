@@ -40,7 +40,7 @@ BEGIN
 	SELECT status, word INTO game_status, game_word
 	FROM "Game"
 	WHERE id = target_id
-	FOR UPDATE;
+	FOR NO KEY UPDATE;
 
 	IF NOT FOUND THEN
 		RETURN;

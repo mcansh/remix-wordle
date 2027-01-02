@@ -18,7 +18,7 @@ pnpm check
 
 `pnpm check` is `oxfmt --check && oxlint && tsc --noEmit`. `pnpm lint` is `oxlint --fix`. `pnpm format` is `oxfmt`. Do not use `vp check`, `vp fmt`, `vp lint`, `vp test`, or `vp build`. This repo no longer uses Vite+ for those jobs.
 
-`pnpm db:migrate` runs `prisma migrate deploy` with `lock_timeout=5s` on the connection URL, because Prisma ignores `PGOPTIONS`. `pnpm db:find-duplicates` lists email and username case duplicates without writing. Run the finder against production before merging identity migrations. Concurrent index migrations are separate files and must stay free of `BEGIN`/`COMMIT`.
+`pnpm db:migrate` loads `.env` when `DATABASE_URL` is not already set, then runs `prisma migrate deploy` with `lock_timeout=5s` on the connection URL, because Prisma ignores `PGOPTIONS`. `pnpm db:find-duplicates` lists email and username case duplicates without writing. Run the finder against production before merging identity migrations. Concurrent index migrations are separate files and must stay free of `BEGIN`/`COMMIT`.
 
 `pnpm test` runs `NODE_COMPAT=1 remix test`. Compatibility mode keeps Nub from installing its own module hooks so `test/setup.ts` can register Node hooks that remap `#app/utils/db.ts`, `bcryptjs`, and Vite asset suffixes (`.css`, `.svg`, `?url`, `?assets=`). `test/built-server.test.ts` runs `pnpm build` with `NODE_ENV=production` before it starts `node ./server.ts`.
 

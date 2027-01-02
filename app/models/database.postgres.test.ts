@@ -246,6 +246,31 @@ describe("postgres database paths", () => {
 			db.guess.create({ data: { gameId: game.id, guess: "hatch" } }),
 		])
 		expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1)
+		let rejected = results.find((result) => result.status === "rejected")
+		let message = rejected?.status === "rejected" ? String(rejected.reason) : ""
+		expect(message.includes("more than six guesses")).toBe(true)
 		expect(await db.guess.count({ where: { gameId: game.id } })).toBe(6)
+	})
+
+	it("commits two valid guesses that start together", async () => {
+		if (skipUnlessPostgres()) return
+		let user = await makeUser("pair")
+		let game = await db.game.create({
+			data: {
+				userId: user.id,
+				day: gameDay(new Date()),
+				word: "apple",
+				status: GameStatus.EMPTY,
+			},
+		})
+		await db.$transaction([
+			db.guess.create({ data: { gameId: game.id, guess: "baker" } }),
+			db.game.update({ where: { id: game.id }, data: { status: GameStatus.IN_PROGRESS } }),
+		])
+		await Promise.all([
+			db.guess.create({ data: { gameId: game.id, guess: "crane" } }),
+			db.guess.create({ data: { gameId: game.id, guess: "delta" } }),
+		])
+		expect(await db.guess.count({ where: { gameId: game.id } })).toBe(3)
 	})
 })
