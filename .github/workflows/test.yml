@@ -97,6 +97,15 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: ⬇️ Checkout repo
         uses: actions/checkout@v5
@@ -114,12 +123,12 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: 🗄️ Migrate PostgreSQL
-        run: pnpm exec prisma migrate deploy
+        run: pnpm db:migrate
 
-      - name: 🧪 Test game concurrency
+      - name: 🧪 Test database paths
         env:
           WORDLE_POSTGRES_TEST: "1"
-        run: pnpm test --type server app/models/game.concurrency.test.ts
+        run: pnpm test --type server app/models/game.concurrency.test.ts app/models/database.postgres.test.ts
 
   build:
     name: 🛠️ Build
