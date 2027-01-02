@@ -128,7 +128,7 @@ jobs:
       - name: 🧪 Test database paths
         env:
           WORDLE_POSTGRES_TEST: "1"
-        run: pnpm test --type server app/models/game.concurrency.test.ts app/models/database.postgres.test.ts
+        run: pnpm test --type server app/models/game.concurrency.test.ts app/models/database.postgres.test.ts app/models/legacy-migrate.postgres.test.ts
 
   build:
     name: 🛠️ Build

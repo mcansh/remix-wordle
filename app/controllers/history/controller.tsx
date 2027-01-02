@@ -89,7 +89,8 @@ export const history = {
 			let game = gameResult.value
 
 			let showModal = isGameComplete(game.status)
-			let highlightGuess = game.status === GameStatus.WON ? game.currentGuess : null
+			let highlightGuess =
+				game.status === GameStatus.WON && game.currentGuess > 0 ? game.currentGuess : null
 			let stats = showModal
 				? await loadPlayerStats(auth.identity.user.id, new Date(), highlightGuess)
 				: null

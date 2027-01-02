@@ -48,6 +48,10 @@ BEGIN
 	END IF;
 END $$;
 
+-- The duplicate check above raises before any write. These updates run in one
+-- transaction so a failure cannot leave emails lowercased and usernames unchanged.
+BEGIN;
+
 UPDATE "User"
 SET email = lower(btrim(email))
 WHERE email <> lower(btrim(email));
@@ -55,5 +59,7 @@ WHERE email <> lower(btrim(email));
 UPDATE "User"
 SET username = btrim(username, E' \t\n\r\f\x0B')
 WHERE username <> btrim(username, E' \t\n\r\f\x0B');
+
+COMMIT;
 
 RESET lock_timeout;

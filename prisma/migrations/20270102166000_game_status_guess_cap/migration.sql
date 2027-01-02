@@ -1,5 +1,10 @@
 -- Enforce the six-guess cap and status consistency with deferred constraint triggers.
 -- Past COMPLETE games may have fewer than six guesses, so COMPLETE only requires that the game was not won.
+-- Production already has WON games with zero guesses. Those rows stay as stored.
+-- This migration does not rewrite them. A WON game that has guesses but no winning guess still stops the deploy.
+-- New WON rows, and changes that turn another status into WON, still need a winning guess.
+-- An existing WON game with zero guesses may stay in that state. Adding a non-winning guess to it is rejected.
+-- CREATE OR REPLACE and DROP TRIGGER IF EXISTS make a retry safe if a previous run stopped after creating objects.
 SET lock_timeout = '5s';
 
 DO $$
@@ -13,7 +18,11 @@ BEGIN
 		LEFT JOIN "Guess" AS guess ON guess."gameId" = game.id
 		GROUP BY game.id, game.status, game.word
 		HAVING COUNT(guess.id) > 6
-			OR (game.status = 'WON' AND NOT COALESCE(BOOL_OR(guess.guess = game.word), false))
+			OR (
+				game.status = 'WON'
+				AND NOT COALESCE(BOOL_OR(guess.guess = game.word), false)
+				AND COUNT(guess.id) <> 0
+			)
 			OR (game.status <> 'WON' AND COALESCE(BOOL_OR(guess.guess = game.word), false))
 			OR (game.status = 'EMPTY' AND COUNT(guess.id) <> 0)
 			OR (game.status = 'IN_PROGRESS' AND (COUNT(guess.id) < 1 OR COUNT(guess.id) > 5))
@@ -28,7 +37,7 @@ BEGIN
 	END IF;
 END $$;
 
-CREATE FUNCTION assert_game_guess_state(target_id text) RETURNS void
+CREATE OR REPLACE FUNCTION assert_game_guess_state(target_id text) RETURNS void
 LANGUAGE plpgsql
 AS $$
 DECLARE
@@ -73,16 +82,28 @@ BEGIN
 END;
 $$;
 
-CREATE FUNCTION game_guess_state_from_game() RETURNS trigger
+CREATE OR REPLACE FUNCTION game_guess_state_from_game() RETURNS trigger
 LANGUAGE plpgsql
 AS $$
+DECLARE
+	guess_count integer;
 BEGIN
+	IF TG_OP = 'UPDATE' AND OLD.status = 'WON' AND NEW.status = 'WON' THEN
+		SELECT COUNT(*) INTO guess_count
+		FROM "Guess"
+		WHERE "gameId" = NEW.id;
+
+		IF guess_count = 0 THEN
+			RETURN NEW;
+		END IF;
+	END IF;
+
 	PERFORM assert_game_guess_state(NEW.id);
 	RETURN NEW;
 END;
 $$;
 
-CREATE FUNCTION game_guess_state_from_guess() RETURNS trigger
+CREATE OR REPLACE FUNCTION game_guess_state_from_guess() RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 BEGIN
@@ -99,12 +120,14 @@ BEGIN
 END;
 $$;
 
+DROP TRIGGER IF EXISTS "Game_guess_state" ON "Game";
 CREATE CONSTRAINT TRIGGER "Game_guess_state"
 AFTER INSERT OR UPDATE OF status, word ON "Game"
 DEFERRABLE INITIALLY DEFERRED
 FOR EACH ROW
 EXECUTE FUNCTION game_guess_state_from_game();
 
+DROP TRIGGER IF EXISTS "Guess_guess_state" ON "Guess";
 CREATE CONSTRAINT TRIGGER "Guess_guess_state"
 AFTER INSERT OR UPDATE OR DELETE ON "Guess"
 DEFERRABLE INITIALLY DEFERRED

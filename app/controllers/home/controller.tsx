@@ -95,7 +95,8 @@ export const home = {
 			let board = getFullBoard(game)
 
 			let showModal = isGameComplete(game.status)
-			let highlightGuess = game.status === GameStatus.WON ? board.currentGuess : null
+			let highlightGuess =
+				game.status === GameStatus.WON && board.currentGuess > 0 ? board.currentGuess : null
 			let stats = showModal
 				? await loadPlayerStats(auth.identity.user.id, new Date(), highlightGuess)
 				: null

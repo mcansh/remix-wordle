@@ -98,7 +98,7 @@ export function latestWinningGuess(games: Array<FinishedGame>): number | null {
 			guessCount = game.guessCount
 		}
 	}
-	return guessCount
+	return guessCount === 0 ? null : guessCount
 }
 
 export function computePlayerStats(
@@ -212,6 +212,7 @@ export async function loadPlayerStats(
 	let played = row?.played ?? 0
 	let wins = row?.wins ?? 0
 	let highlight = highlightGuess === undefined ? (row?.highlight_guess ?? null) : highlightGuess
+	if (highlight === 0) highlight = null
 
 	return {
 		played,

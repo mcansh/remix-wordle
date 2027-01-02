@@ -20,7 +20,8 @@ BEGIN
 	SELECT string_agg(id, ', ' ORDER BY id) INTO bad_usernames
 	FROM (
 		SELECT id FROM "User"
-		WHERE username <> btrim(username) OR username = ''
+		WHERE username <> btrim(username, E' \t\n\r\f\x0B')
+			OR btrim(username, E' \t\n\r\f\x0B') = ''
 		ORDER BY id
 		LIMIT 20
 	) AS rows;
@@ -51,9 +52,15 @@ BEGIN
 	END IF;
 END $$;
 
+-- VALIDATE runs after the report. One transaction keeps a later failure from
+-- leaving some constraints validated and others not. VALIDATE is safe to repeat.
+BEGIN;
+
 ALTER TABLE "User" VALIDATE CONSTRAINT "User_email_normalized";
 ALTER TABLE "User" VALIDATE CONSTRAINT "User_username_trimmed";
 ALTER TABLE "Game" VALIDATE CONSTRAINT "Game_word_format";
 ALTER TABLE "Guess" VALIDATE CONSTRAINT "Guess_guess_format";
+
+COMMIT;
 
 RESET lock_timeout;

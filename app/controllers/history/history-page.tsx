@@ -124,7 +124,9 @@ export function HistoricalGameList(
 														"px-3 py-4 text-sm whitespace-nowrap text-gray-500",
 													)}
 												>
-													{game.guesses}
+													{game.status === "WON" && game.guesses === 0
+														? "none recorded"
+														: game.guesses}
 												</td>
 												<td
 													class={clsx(

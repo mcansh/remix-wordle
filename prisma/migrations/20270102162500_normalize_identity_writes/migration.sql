@@ -1,8 +1,9 @@
 -- Normalize email and username on write so the previous app release cannot store
 -- mixed-case or padded identities after the backfill and before the new release starts.
+-- CREATE OR REPLACE and DROP TRIGGER IF EXISTS make a retry safe.
 SET lock_timeout = '5s';
 
-CREATE FUNCTION normalize_user_identity() RETURNS trigger
+CREATE OR REPLACE FUNCTION normalize_user_identity() RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 BEGIN
@@ -12,6 +13,7 @@ BEGIN
 END;
 $$;
 
+DROP TRIGGER IF EXISTS "User_normalize_identity" ON "User";
 CREATE TRIGGER "User_normalize_identity"
 BEFORE INSERT OR UPDATE OF email, username ON "User"
 FOR EACH ROW

@@ -21,6 +21,11 @@ type GameOverModalProps = {
 	stats: PlayerStats
 }
 
+export function shareGuessLabel(winner: boolean, currentGuess: number, totalGuesses: number) {
+	if (winner && currentGuess === 0) return "Won"
+	return (winner ? currentGuess : "X") + "/" + totalGuesses
+}
+
 export function GameOverModal(handle: Handle<GameOverModalProps>) {
 	return () => {
 		let { guesses, winner, word, stats } = handle.props
@@ -50,6 +55,9 @@ export function GameOverModal(handle: Handle<GameOverModalProps>) {
 										<div class="whitespace-pre">{boardToEmoji(guesses)}</div>
 										<CopyButton {...handle.props} />
 										<div class="mt-2 space-y-2 text-sm text-gray-500">
+											{winner && handle.props.currentGuess === 0 ? (
+												<p>Guesses for this win were not recorded.</p>
+											) : null}
 											<p>
 												The word was <strong>{word}</strong>. Come back and try again tomorrow
 											</p>
@@ -94,7 +102,7 @@ export const CopyButton = clientEntry(
 				class="mx-auto my-4 flex justify-center rounded-md border border-transparent bg-indigo-600 px-4 py-2 text-base font-medium text-white shadow-sm hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:outline-none sm:text-sm"
 				mix={[
 					on("click", async () => {
-						let guessString = (winner ? currentGuess : "X") + "/" + totalGuesses
+						let guessString = shareGuessLabel(winner, currentGuess, totalGuesses)
 
 						let text =
 							`Remix Wordle - ${guessString} \n` +
