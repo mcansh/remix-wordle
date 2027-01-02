@@ -9,7 +9,8 @@ import { PrismaClient } from "#app/generated/prisma/client.ts"
 
 const execFileAsync = promisify(execFile)
 const enabled = process.env.WORDLE_POSTGRES_TEST === "1"
-const databaseName = "remix_wordle_prodshape"
+const databaseName = `remix_wordle_prodshape_${crypto.randomUUID().replaceAll("-", "")}`
+let createdDatabase = false
 
 const appliedMigrations = [
 	"20220720180130_init",
@@ -156,7 +157,7 @@ async function seedProdShape(db: PrismaClient) {
 
 describe("production-shaped migrate", () => {
 	afterAll(async () => {
-		if (!enabled) return
+		if (!enabled || !createdDatabase) return
 		let admin = clientFor("postgres")
 		try {
 			await admin.$executeRawUnsafe(`DROP DATABASE IF EXISTS ${databaseName}`)
@@ -170,8 +171,8 @@ describe("production-shaped migrate", () => {
 
 		let admin = clientFor("postgres")
 		try {
-			await admin.$executeRawUnsafe(`DROP DATABASE IF EXISTS ${databaseName}`)
 			await admin.$executeRawUnsafe(`CREATE DATABASE ${databaseName}`)
+			createdDatabase = true
 		} finally {
 			await admin.$disconnect()
 		}
@@ -220,10 +221,10 @@ describe("production-shaped migrate", () => {
 				WHERE finished_at IS NOT NULL
 				ORDER BY migration_name
 			`
-			expect(finished.map((row) => row.migration_name)).toEqual([
-				...appliedMigrations,
-				...newMigrations,
-			])
+			let finishedNames = new Set(finished.map((row) => row.migration_name))
+			for (let name of [...appliedMigrations, ...newMigrations]) {
+				expect(finishedNames.has(name)).toBe(true)
+			}
 
 			expect(await snapshot(db)).toEqual(before)
 

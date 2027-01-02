@@ -7,7 +7,10 @@ SET LOCAL lock_timeout = '5s';
 DO $$
 BEGIN
 	IF NOT EXISTS (
-		SELECT 1 FROM pg_constraint WHERE conname = 'User_email_normalized'
+		SELECT 1
+		FROM pg_constraint
+		WHERE conname = 'User_email_normalized'
+			AND conrelid = '"User"'::regclass
 	) THEN
 		ALTER TABLE "User"
 			ADD CONSTRAINT "User_email_normalized"
@@ -16,7 +19,10 @@ BEGIN
 	END IF;
 
 	IF NOT EXISTS (
-		SELECT 1 FROM pg_constraint WHERE conname = 'User_username_trimmed'
+		SELECT 1
+		FROM pg_constraint
+		WHERE conname = 'User_username_trimmed'
+			AND conrelid = '"User"'::regclass
 	) THEN
 		ALTER TABLE "User"
 			ADD CONSTRAINT "User_username_trimmed"
@@ -28,7 +34,10 @@ BEGIN
 	END IF;
 
 	IF NOT EXISTS (
-		SELECT 1 FROM pg_constraint WHERE conname = 'Game_word_format'
+		SELECT 1
+		FROM pg_constraint
+		WHERE conname = 'Game_word_format'
+			AND conrelid = '"Game"'::regclass
 	) THEN
 		ALTER TABLE "Game"
 			ADD CONSTRAINT "Game_word_format"
@@ -37,7 +46,10 @@ BEGIN
 	END IF;
 
 	IF NOT EXISTS (
-		SELECT 1 FROM pg_constraint WHERE conname = 'Guess_guess_format'
+		SELECT 1
+		FROM pg_constraint
+		WHERE conname = 'Guess_guess_format'
+			AND conrelid = '"Guess"'::regclass
 	) THEN
 		ALTER TABLE "Guess"
 			ADD CONSTRAINT "Guess_guess_format"
