@@ -55,7 +55,7 @@ export const passwordProvider = createCredentialsAuthProvider({
 		}
 	},
 	async verify(input) {
-		let user = await db.user.findFirst({ where: { email: input.email } })
+		let user = await db.user.findFirst({ where: { email: normalizeEmail(input.email) } })
 
 		if (user == null) {
 			return null

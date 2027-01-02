@@ -28,6 +28,26 @@ describe("history game ownership", () => {
 		assertNotContains(html, ANSWER)
 	})
 
+	it("returns at most one history page and orders by day", async () => {
+		for (let [index, word] of ["apple", "baker", "crane"].entries()) {
+			await gameDb.create({
+				data: {
+					userId: "user-test",
+					word,
+					status: "WON",
+					day: new Date(Date.UTC(2026, 4, index + 1)),
+				},
+			})
+		}
+		let sessionId = await login(router, "testuser@example.com", "mytestaccountpassword")
+		let response = await router.fetch(
+			requestWithSession("https://wordle.mcan.sh/history", sessionId),
+		)
+		let html = await response.text()
+		expect(response.status).toBe(200)
+		expect(html.indexOf("crane")).toBeLessThan(html.indexOf("apple"))
+	})
+
 	it("shows the game when it belongs to the logged-in user", async () => {
 		let game = await gameDb.create({
 			data: { userId: "user-test", word: ANSWER, status: "WON" },

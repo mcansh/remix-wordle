@@ -18,7 +18,7 @@ export default defineRailway((ctx) => {
 			service("web", {
 				build: { builder: "RAILPACK", buildCommand: "pnpm build" },
 				deploy: {
-					preDeployCommand: ["npx prisma migrate deploy"],
+					preDeployCommand: ["sh scripts/migrate-deploy.sh"],
 					startCommand: "pnpm start",
 					healthcheckPath: "/health",
 					restartPolicyType: "ON_FAILURE",

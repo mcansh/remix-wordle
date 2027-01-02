@@ -4,7 +4,8 @@ import type { Controller } from "remix/router"
 
 import { Document } from "#app/components/document.tsx"
 import { flashRegisterError } from "#app/controllers/auth/flash.ts"
-import { createUser, getUserByEmail, joinSchema } from "#app/models/user.ts"
+import { Prisma } from "#app/generated/prisma/client.ts"
+import { createUser, getUserByEmail, getUserByUsername, joinSchema } from "#app/models/user.ts"
 import { routes } from "#app/routes.ts"
 
 export const registerController = {
@@ -88,17 +89,36 @@ export const registerController = {
 
 		async action(context) {
 			let formData = context.formData
-			let result = s.parse(joinSchema, formData)
+			let parsed = s.parseSafe(joinSchema, formData)
+			if (!parsed.success) {
+				return flashRegisterError(context.session, "Enter a valid email, username, and password.")
+			}
+			let result = parsed.value
 
 			if (await getUserByEmail(result.email)) {
 				return flashRegisterError(context.session, "An account with this email already exists.")
 			}
 
-			let user = await createUser({
-				email: result.email,
-				username: result.username,
-				password: result.password,
-			})
+			if (await getUserByUsername(result.username)) {
+				return flashRegisterError(context.session, "An account with this username already exists.")
+			}
+
+			let user
+			try {
+				user = await createUser({
+					email: result.email,
+					username: result.username,
+					password: result.password,
+				})
+			} catch (error) {
+				if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+					return flashRegisterError(
+						context.session,
+						"An account with this email or username already exists.",
+					)
+				}
+				throw error
+			}
 
 			let session = context.session
 			session.set("auth", { userId: user.id })

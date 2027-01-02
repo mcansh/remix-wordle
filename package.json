@@ -16,6 +16,8 @@
 		"lint": "oxlint --fix",
 		"preview": "vite preview",
 		"start": "node ./server.ts",
+		"db:find-duplicates": "node scripts/find-email-case-duplicates.ts",
+		"db:migrate": "sh scripts/migrate-deploy.sh",
 		"test": "NODE_COMPAT=1 remix test",
 		"test:e2e": "NODE_COMPAT=1 remix test --type e2e",
 		"typecheck": "tsc --noEmit"

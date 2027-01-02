@@ -50,7 +50,7 @@ function buildWithMockDatabase({ enabled }: { enabled?: boolean } = {}): Plugin 
 		},
 		load(id) {
 			if (this.environment.name === "ssr" && id.endsWith("/app/utils/db.ts")) {
-				return 'export { db, redis } from "#test/mocks/db.ts"'
+				return 'export { db, redis, disconnectDatabase } from "#test/mocks/db.ts"'
 			}
 		},
 	}

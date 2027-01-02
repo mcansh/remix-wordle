@@ -6,6 +6,7 @@ import { email, minLength } from "remix/data-schema/checks"
 import * as f from "remix/data-schema/form-data"
 
 import type { User } from "#app/generated/prisma/client.ts"
+import { normalizeEmail } from "#app/utils/auth-session.ts"
 import { db, redis } from "#app/utils/db.ts"
 
 const PASSWORD_RESET_TTL_SECONDS = 3600
@@ -13,8 +14,13 @@ const PASSWORD_RESET_COOLDOWN_SECONDS = 60
 const PASSWORD_HASH_ROUNDS = 10
 
 export const joinSchema = f.object({
-	email: f.field(s.string().pipe(email())),
-	username: f.field(s.string().pipe(minLength(1))),
+	email: f.field(s.string().transform(normalizeEmail).pipe(email())),
+	username: f.field(
+		s
+			.string()
+			.transform((value) => value.trim())
+			.pipe(minLength(1)),
+	),
 	password: f.field(s.string().pipe(minLength(10))),
 })
 
@@ -23,8 +29,18 @@ export const resetPasswordSchema = f.object({
 	confirmPassword: f.field(s.string().pipe(minLength(10))),
 })
 
+export function normalizeUsername(username: string) {
+	return username.trim()
+}
+
 export async function getUserByEmail(email: User["email"]) {
-	return db.user.findUnique({ where: { email } })
+	return db.user.findUnique({ where: { email: normalizeEmail(email) } })
+}
+
+export async function getUserByUsername(username: User["username"]) {
+	return db.user.findFirst({
+		where: { username: { equals: normalizeUsername(username), mode: "insensitive" } },
+	})
 }
 
 export async function createUser(user: {
@@ -36,8 +52,8 @@ export async function createUser(user: {
 
 	return db.user.create({
 		data: {
-			username: user.username,
-			email: user.email,
+			username: normalizeUsername(user.username),
+			email: normalizeEmail(user.email),
 			password: hashedPassword,
 		},
 	})
@@ -56,14 +72,15 @@ function passwordResetCooldownKey(email: string) {
 }
 
 export async function createPasswordResetToken(email: string) {
-	let user = await getUserByEmail(email)
+	let normalizedEmail = normalizeEmail(email)
+	let user = await getUserByEmail(normalizedEmail)
 	if (user == null) {
 		return null
 	}
 
 	let cooldownOwner = randomBytes(16).toString("hex")
 	let cooldown = await redis.set(
-		passwordResetCooldownKey(email),
+		passwordResetCooldownKey(normalizedEmail),
 		cooldownOwner,
 		"EX",
 		PASSWORD_RESET_COOLDOWN_SECONDS,
@@ -127,16 +144,28 @@ export async function resetPassword(token: string, newPassword: string) {
 	}
 
 	let tokenHash = hashPasswordResetToken(token)
-	let userId = await redis.getdel(`password-reset:${tokenHash}`)
+	let tokenKey = `password-reset:${tokenHash}`
+	let ttl = await redis.ttl(tokenKey)
+	let userId = await redis.getdel(tokenKey)
 	if (userId == null) {
 		return false
 	}
 
 	let hashedPassword = await bcrypt.hash(newPassword, PASSWORD_HASH_ROUNDS)
-	let updated = await db.user.update({
-		where: { id: userId },
-		data: { password: hashedPassword },
-	})
+	let updated
+	try {
+		updated = await db.user.update({
+			where: { id: userId },
+			data: { password: hashedPassword },
+		})
+	} catch (error) {
+		if (ttl > 0) {
+			await redis.set(tokenKey, userId, "EX", ttl)
+		} else {
+			await redis.set(tokenKey, userId)
+		}
+		throw error
+	}
 
 	if (updated != null) {
 		let currentHash = await redis.get(passwordResetUserKey(userId))

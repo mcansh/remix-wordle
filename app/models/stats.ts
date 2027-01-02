@@ -1,5 +1,4 @@
 import { TOTAL_GUESSES } from "#app/constants.ts"
-import { GameStatus } from "#app/generated/prisma/client.ts"
 import type { User } from "#app/generated/prisma/client.ts"
 import { gameDayKey } from "#app/models/game.ts"
 import { db } from "#app/utils/db.ts"
@@ -138,25 +137,95 @@ export async function loadPlayerStats(
 	now: Date,
 	highlightGuess?: number | null,
 ) {
-	let games = await db.game.findMany({
-		where: { userId },
-		select: {
-			day: true,
-			status: true,
-			guesses: { select: { guess: true } },
-		},
-	})
+	let today = gameDayKey(now)
+	let rows = await db.$queryRaw<
+		Array<{
+			played: number
+			wins: number
+			d1: number
+			d2: number
+			d3: number
+			d4: number
+			d5: number
+			d6: number
+			current_streak: number
+			max_streak: number
+			highlight_guess: number | null
+		}>
+	>`
+		WITH finished AS (
+			SELECT
+				game.day,
+				game.status = 'WON' AS won,
+				COUNT(guess.id)::int AS guess_count
+			FROM "Game" AS game
+			LEFT JOIN "Guess" AS guess ON guess."gameId" = game.id
+			WHERE game."userId" = ${userId}
+				AND game.status IN ('WON', 'COMPLETE')
+			GROUP BY game.id, game.day, game.status
+		),
+		win_groups AS (
+			SELECT
+				day,
+				day - (ROW_NUMBER() OVER (ORDER BY day))::int AS grp
+			FROM finished
+			WHERE won
+		),
+		streaks AS (
+			SELECT grp, COUNT(*)::int AS len, MAX(day) AS end_day
+			FROM win_groups
+			GROUP BY grp
+		)
+		SELECT
+			(SELECT COUNT(*)::int FROM finished) AS played,
+			(SELECT COUNT(*)::int FROM finished WHERE won) AS wins,
+			(SELECT COUNT(*)::int FROM finished WHERE won AND guess_count = 1) AS d1,
+			(SELECT COUNT(*)::int FROM finished WHERE won AND guess_count = 2) AS d2,
+			(SELECT COUNT(*)::int FROM finished WHERE won AND guess_count = 3) AS d3,
+			(SELECT COUNT(*)::int FROM finished WHERE won AND guess_count = 4) AS d4,
+			(SELECT COUNT(*)::int FROM finished WHERE won AND guess_count = 5) AS d5,
+			(SELECT COUNT(*)::int FROM finished WHERE won AND guess_count = 6) AS d6,
+			COALESCE((
+				SELECT len
+				FROM streaks
+				WHERE end_day = CASE
+					WHEN EXISTS (
+						SELECT 1 FROM finished WHERE day = ${today}::date AND won
+					) THEN ${today}::date
+					WHEN EXISTS (
+						SELECT 1 FROM finished WHERE day = ${today}::date AND NOT won
+					) THEN NULL
+					ELSE (${today}::date - 1)
+				END
+			), 0) AS current_streak,
+			COALESCE((SELECT MAX(len) FROM streaks), 0) AS max_streak,
+			(
+				SELECT guess_count
+				FROM finished
+				WHERE won
+				ORDER BY day DESC
+				LIMIT 1
+			) AS highlight_guess
+	`
 
-	let finished: Array<FinishedGame> = []
-	for (let game of games) {
-		if (game.status !== GameStatus.WON && game.status !== GameStatus.COMPLETE) continue
-		finished.push({
-			dayKey: gameDayKey(game.day),
-			won: game.status === GameStatus.WON,
-			guessCount: game.guesses.length,
-		})
+	let row = rows[0]
+	let played = row?.played ?? 0
+	let wins = row?.wins ?? 0
+	let highlight = highlightGuess === undefined ? (row?.highlight_guess ?? null) : highlightGuess
+
+	return {
+		played,
+		winPercent: played === 0 ? 0 : Math.round((wins / played) * 100),
+		currentStreak: row?.current_streak ?? 0,
+		maxStreak: row?.max_streak ?? 0,
+		distribution: [
+			row?.d1 ?? 0,
+			row?.d2 ?? 0,
+			row?.d3 ?? 0,
+			row?.d4 ?? 0,
+			row?.d5 ?? 0,
+			row?.d6 ?? 0,
+		],
+		highlightGuess: highlight,
 	}
-
-	let highlight = highlightGuess === undefined ? latestWinningGuess(finished) : highlightGuess
-	return computePlayerStats(finished, gameDayKey(now), highlight)
 }

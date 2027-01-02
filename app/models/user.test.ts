@@ -39,6 +39,19 @@ describe("password reset tokens", () => {
 		expect(await resetPassword(ticket!.token, "anotherpassword")).toBe(false)
 	})
 
+	it("keeps the reset token when the password update fails", async () => {
+		let ticket = await createPasswordResetToken("testuser@example.com")
+		let { userDb } = await import("#test/mocks/db.ts")
+		userDb.update.mock.mockImplementation(async () => {
+			throw new Error("database unavailable")
+		})
+		await expect(resetPassword(ticket!.token, "brandnewpassword")).rejects.toThrow(
+			"database unavailable",
+		)
+		userDb.update.mock.restore()
+		expect(await resetPassword(ticket!.token, "brandnewpassword")).toBe(true)
+	})
+
 	it("does not consume the token when the new password is too short", async () => {
 		let ticket = await createPasswordResetToken("testuser@example.com")
 		expect(await resetPassword(ticket!.token, "short")).toBe(false)
