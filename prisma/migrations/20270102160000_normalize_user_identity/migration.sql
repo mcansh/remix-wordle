@@ -20,21 +20,21 @@ BEGIN
 
 	SELECT COUNT(*) INTO username_dupes
 	FROM (
-		SELECT lower(btrim(username))
+		SELECT lower(btrim(username, E' \t\n\r\f\x0B'))
 		FROM "User"
-		GROUP BY lower(btrim(username))
+		GROUP BY lower(btrim(username, E' \t\n\r\f\x0B'))
 		HAVING COUNT(*) > 1
 	) AS duplicates;
 
 	SELECT COUNT(*) INTO blank_usernames
 	FROM "User"
-	WHERE btrim(username) = '';
+	WHERE btrim(username, E' \t\n\r\f\x0B') = '';
 
 	SELECT COUNT(*) INTO trim_collisions
 	FROM (
-		SELECT btrim(username)
+		SELECT btrim(username, E' \t\n\r\f\x0B')
 		FROM "User"
-		GROUP BY btrim(username)
+		GROUP BY btrim(username, E' \t\n\r\f\x0B')
 		HAVING COUNT(*) > 1
 	) AS duplicates;
 
@@ -53,7 +53,7 @@ SET email = lower(btrim(email))
 WHERE email <> lower(btrim(email));
 
 UPDATE "User"
-SET username = btrim(username)
-WHERE username <> btrim(username);
+SET username = btrim(username, E' \t\n\r\f\x0B')
+WHERE username <> btrim(username, E' \t\n\r\f\x0B');
 
 RESET lock_timeout;

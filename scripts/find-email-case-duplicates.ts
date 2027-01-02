@@ -38,12 +38,12 @@ async function main() {
 
 	let usernameDuplicates = await db.$queryRaw<Array<DuplicateGroup>>`
 		SELECT
-			lower(btrim(username)) AS folded,
+			lower(btrim(username, E' \t\n\r\f\x0B')) AS folded,
 			COUNT(*)::int AS account_count,
 			string_agg(id, ', ' ORDER BY id) AS ids,
 			string_agg(username, ', ' ORDER BY id) AS values
 		FROM "User"
-		GROUP BY lower(btrim(username))
+		GROUP BY lower(btrim(username, E' \t\n\r\f\x0B'))
 		HAVING COUNT(*) > 1
 		ORDER BY folded
 	`
@@ -51,7 +51,7 @@ async function main() {
 	let blankUsernames = await db.$queryRaw<Array<BlankUsername>>`
 		SELECT id, username
 		FROM "User"
-		WHERE btrim(username) = ''
+		WHERE btrim(username, E' \t\n\r\f\x0B') = ''
 		ORDER BY id
 	`
 

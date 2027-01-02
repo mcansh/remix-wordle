@@ -167,9 +167,13 @@ async function stopServer(proc: ChildProcess) {
 	if (proc.exitCode != null || proc.signalCode != null) return
 	proc.kill("SIGTERM")
 	let stopped = await waitForExit(proc, stopTimeoutMs)
-	if (stopped || proc.exitCode != null || proc.signalCode != null) return
+	if (stopped && proc.exitCode === 0) return
+	if (stopped || proc.exitCode != null || proc.signalCode != null) {
+		throw new Error(`built server exited with code ${proc.exitCode} signal ${proc.signalCode}`)
+	}
 	proc.kill("SIGKILL")
 	await waitForExit(proc, stopTimeoutMs)
+	throw new Error("built server did not exit after SIGTERM")
 }
 
 async function fetchPath(pathname: string, method = "GET") {

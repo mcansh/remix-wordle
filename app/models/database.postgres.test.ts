@@ -6,7 +6,7 @@ import { GameStatus, Prisma } from "#app/generated/prisma/client.ts"
 import { gameDay, gameDayKey } from "#app/models/game.ts"
 import { computePlayerStats, loadPlayerStats } from "#app/models/stats.ts"
 import type { FinishedGame } from "#app/models/stats.ts"
-import { createUser, getUserByEmail } from "#app/models/user.ts"
+import { createUser, getUserByEmail, getUserByUsername } from "#app/models/user.ts"
 import { router } from "#app/router.ts"
 import { db, redis } from "#app/utils/db.ts"
 import { login, requestWithSession } from "#test/helpers.ts"
@@ -194,6 +194,13 @@ describe("postgres database paths", () => {
 		expect(secondHtml.split("View").length - 1).toBe(2)
 	})
 
+	it("finds a username case-insensitively without treating _ as a wildcard", async () => {
+		if (skipUnlessPostgres()) return
+		let user = await makeUser("alex1")
+		expect(await getUserByUsername(user.username.toUpperCase())).toMatchObject({ id: user.id })
+		expect(await getUserByUsername(user.username.replace(/.$/, "_"))).toBeNull()
+	})
+
 	it("rejects a guess that is not five lowercase letters", async () => {
 		if (skipUnlessPostgres()) return
 		let user = await makeUser("check")
@@ -205,14 +212,40 @@ describe("postgres database paths", () => {
 				status: GameStatus.EMPTY,
 			},
 		})
-		let rejected = false
+		await db.$transaction([
+			db.guess.create({ data: { gameId: game.id, guess: "baker" } }),
+			db.game.update({ where: { id: game.id }, data: { status: GameStatus.IN_PROGRESS } }),
+		])
+		let message = ""
 		try {
 			await db.guess.create({
 				data: { gameId: game.id, guess: "TOOLONG" },
 			})
-		} catch {
-			rejected = true
+		} catch (error) {
+			message = error instanceof Error ? error.message : String(error)
 		}
-		expect(rejected).toBe(true)
+		expect(message.includes("Guess_guess_format")).toBe(true)
+	})
+
+	it("rejects a seventh guess even when two inserts race", async () => {
+		if (skipUnlessPostgres()) return
+		let user = await makeUser("cap")
+		let game = await db.game.create({
+			data: {
+				userId: user.id,
+				day: gameDay(new Date()),
+				word: "apple",
+				status: GameStatus.COMPLETE,
+			},
+		})
+		for (let guess of ["baker", "crane", "delta", "eagle", "fable"]) {
+			await db.guess.create({ data: { gameId: game.id, guess } })
+		}
+		let results = await Promise.allSettled([
+			db.guess.create({ data: { gameId: game.id, guess: "grape" } }),
+			db.guess.create({ data: { gameId: game.id, guess: "hatch" } }),
+		])
+		expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1)
+		expect(await db.guess.count({ where: { gameId: game.id } })).toBe(6)
 	})
 })

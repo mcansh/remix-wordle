@@ -10,7 +10,10 @@ ALTER TABLE "User"
 
 ALTER TABLE "User"
 	ADD CONSTRAINT "User_username_trimmed"
-	CHECK (username = btrim(username) AND username <> '')
+	CHECK (
+		username = btrim(username, E' \t\n\r\f\x0B')
+		AND btrim(username, E' \t\n\r\f\x0B') <> ''
+	)
 	NOT VALID;
 
 ALTER TABLE "Game"

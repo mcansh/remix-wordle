@@ -38,9 +38,14 @@ export async function getUserByEmail(email: User["email"]) {
 }
 
 export async function getUserByUsername(username: User["username"]) {
-	return db.user.findFirst({
-		where: { username: { equals: normalizeUsername(username), mode: "insensitive" } },
-	})
+	let folded = normalizeUsername(username).toLowerCase()
+	let rows = await db.$queryRaw<Array<User>>`
+		SELECT id, username, email, password, "createdAt", "updatedAt"
+		FROM "User"
+		WHERE lower(username) = ${folded}
+		LIMIT 1
+	`
+	return rows[0] ?? null
 }
 
 export async function createUser(user: {

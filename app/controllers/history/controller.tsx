@@ -21,7 +21,9 @@ export const HISTORY_PAGE_SIZE = 50
 function historyPage(url: URL) {
 	let raw = url.searchParams.get("page")
 	let page = raw == null ? 1 : Number(raw)
-	if (!Number.isInteger(page) || page < 1) return 1
+	if (!Number.isSafeInteger(page) || page < 1) return 1
+	let offset = (page - 1) * HISTORY_PAGE_SIZE
+	if (!Number.isSafeInteger(offset)) return 1
 	return page
 }
 

@@ -329,6 +329,11 @@ export const db = {
 		let strings = args[0]
 		let sql = Array.isArray(strings) ? strings.join(" ") : String(strings ?? "")
 		let values = args.slice(1)
+		if (sql.includes("lower(username)")) {
+			let folded = String(values[0] ?? "").toLowerCase()
+			let user = users.find((row) => row.username.trim().toLowerCase() === folded)
+			return user ? [user] : []
+		}
 		if (sql.includes("win_groups")) {
 			// handled below
 		} else if (sql.includes("SELECT 1")) {
