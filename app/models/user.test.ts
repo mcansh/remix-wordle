@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto"
+
 import { expect } from "remix/assert"
 import { beforeEach, describe, it } from "remix/test"
 
@@ -47,6 +49,16 @@ describe("password reset tokens", () => {
 		])
 		expect(results.filter(Boolean)).toHaveLength(1)
 		expect(getRedisKeys().filter((key) => key.startsWith("password-reset:")).length).toBe(0)
+	})
+
+	it("lets a later reset proceed after an abandoned claim expires", async () => {
+		let ticket = await createPasswordResetToken("testuser@example.com")
+		let tokenHash = createHash("sha256").update(ticket!.token).digest("hex")
+		let claimKey = `password-reset-claim:${tokenHash}`
+		await redis.set(claimKey, "abandoned", "PX", 30_000, "NX")
+		expect(await resetPassword(ticket!.token, "brandnewpassword")).toBe(false)
+		await redis.del(claimKey)
+		expect(await resetPassword(ticket!.token, "brandnewpassword")).toBe(true)
 	})
 
 	it("keeps the reset token when the password update fails", async () => {

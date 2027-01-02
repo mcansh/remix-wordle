@@ -288,12 +288,20 @@ export const redis = {
 	quit: createMock(async () => "OK"),
 	eval: createMock(
 		async (
-			_script: string,
+			script: string,
 			_keyCount: number,
 			pointerKey: string,
 			tokenHash: string,
 			ttl: string | number,
 		) => {
+			if (script.includes('redis.call("del", KEYS[1])')) {
+				if (redisStore.get(pointerKey) === String(tokenHash)) {
+					redisStore.delete(pointerKey)
+					redisTtls.delete(pointerKey)
+					return 1
+				}
+				return 0
+			}
 			if (!redisStore.has(`password-reset:${tokenHash}`)) {
 				return redisStore.get(pointerKey) ?? null
 			}

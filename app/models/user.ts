@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto"
+import { createHash, randomBytes, randomUUID } from "node:crypto"
 
 import bcrypt from "bcryptjs"
 import * as s from "remix/data-schema"
@@ -11,7 +11,14 @@ import { db, redis } from "#app/utils/db.ts"
 
 const PASSWORD_RESET_TTL_SECONDS = 3600
 const PASSWORD_RESET_COOLDOWN_SECONDS = 60
+const PASSWORD_RESET_CLAIM_TTL_MS = 30_000
 const PASSWORD_HASH_ROUNDS = 10
+const RELEASE_RESET_CLAIM = `
+if redis.call("get", KEYS[1]) == ARGV[1] then
+	return redis.call("del", KEYS[1])
+end
+return 0
+`
 
 export const joinSchema = f.object({
 	email: f.field(s.string().transform(normalizeEmail).pipe(email())),
@@ -156,12 +163,8 @@ export async function resetPassword(token: string, newPassword: string) {
 		return false
 	}
 
-	let ttlMs = await redis.pttl(tokenKey)
-	if (ttlMs === -2) {
-		return false
-	}
-	let claimTtlMs = ttlMs > 0 ? ttlMs : PASSWORD_RESET_TTL_SECONDS * 1000
-	let claimed = await redis.set(claimKey, userId, "PX", claimTtlMs, "NX")
+	let claimOwner = randomUUID()
+	let claimed = await redis.set(claimKey, claimOwner, "PX", PASSWORD_RESET_CLAIM_TTL_MS, "NX")
 	if (claimed == null) {
 		return false
 	}
@@ -187,6 +190,6 @@ export async function resetPassword(token: string, newPassword: string) {
 
 		return updated != null
 	} finally {
-		await redis.del(claimKey)
+		await redis.eval(RELEASE_RESET_CLAIM, 1, claimKey, claimOwner)
 	}
 }
