@@ -51,6 +51,38 @@ describe("password reset tokens", () => {
 		expect(getRedisKeys().filter((key) => key.startsWith("password-reset:")).length).toBe(0)
 	})
 
+	it("holds a reset claim for 30 seconds while the password update is pending", async () => {
+		let ticket = await createPasswordResetToken("testuser@example.com")
+		let { userDb } = await import("#test/mocks/db.ts")
+		let releaseUpdate = () => {}
+		let markUpdateStarted = () => {}
+		let updateStarted = new Promise<void>((resolve) => {
+			markUpdateStarted = resolve
+		})
+		userDb.update.mock.mockImplementation(async () => {
+			markUpdateStarted()
+			await new Promise<void>((resolve) => {
+				releaseUpdate = resolve
+			})
+			return {
+				id: "user-test",
+				email: "testuser@example.com",
+				username: "testuser",
+				password: "hashed",
+				createdAt: new Date("2026-01-01T00:00:00.000Z"),
+				updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+			}
+		})
+		let reset = resetPassword(ticket!.token, "brandnewpassword")
+		await updateStarted
+		let claimKeys = getRedisKeys().filter((key) => key.startsWith("password-reset-claim:"))
+		expect(claimKeys).toHaveLength(1)
+		expect(getRedisTtl(claimKeys[0]!)).toBe(30)
+		releaseUpdate()
+		expect(await reset).toBe(true)
+		userDb.update.mock.restore()
+	})
+
 	it("lets a later reset proceed after an abandoned claim expires", async () => {
 		let ticket = await createPasswordResetToken("testuser@example.com")
 		let tokenHash = createHash("sha256").update(ticket!.token).digest("hex")
