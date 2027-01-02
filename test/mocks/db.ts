@@ -100,11 +100,26 @@ export const userDb = {
 		},
 	),
 	create: createMock(async (args: { data: Omit<UserRecord, "id" | "createdAt" | "updatedAt"> }) => {
+		let email = args.data.email.trim().toLowerCase()
+		let username = args.data.username.trim()
+		let duplicate = users.some(
+			(row) =>
+				row.email.trim().toLowerCase() === email ||
+				row.username.trim().toLowerCase() === username.toLowerCase(),
+		)
+		if (duplicate) {
+			throw new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+				code: "P2002",
+				clientVersion: "test",
+			})
+		}
 		let user: UserRecord = {
 			id: `user-${users.length + 1}`,
 			createdAt: new Date(),
 			updatedAt: new Date(),
 			...args.data,
+			email,
+			username,
 		}
 		users.push(user)
 		return user
@@ -127,8 +142,43 @@ export const gameDb = {
 		async (args: { where?: Record<string, unknown> } = {}) =>
 			games.find((row) => matchesWhere(row, args.where)) ?? null,
 	),
-	findMany: createMock(async (args: { where?: Record<string, unknown> } = {}) =>
-		games.filter((row) => matchesWhere(row, args.where)),
+	findMany: createMock(
+		async (
+			args: {
+				where?: Record<string, unknown>
+				orderBy?: Record<string, "asc" | "desc"> | Array<Record<string, "asc" | "desc">>
+				skip?: number
+				take?: number
+			} = {},
+		) => {
+			let rows = games.filter((row) => matchesWhere(row, args.where))
+			let order =
+				args.orderBy == null ? [] : Array.isArray(args.orderBy) ? args.orderBy : [args.orderBy]
+			rows = [...rows].sort((left, right) => {
+				for (let clause of order) {
+					for (let [key, direction] of Object.entries(clause)) {
+						let leftValue = left[key as keyof GameRecord]
+						let rightValue = right[key as keyof GameRecord]
+						let comparison = 0
+						if (leftValue instanceof Date && rightValue instanceof Date) {
+							comparison = leftValue.getTime() - rightValue.getTime()
+						} else if (String(leftValue) < String(rightValue)) {
+							comparison = -1
+						} else if (String(leftValue) > String(rightValue)) {
+							comparison = 1
+						}
+						if (comparison !== 0) return direction === "desc" ? -comparison : comparison
+					}
+				}
+				return 0
+			})
+			let start = args.skip ?? 0
+			let end = args.take == null ? undefined : start + args.take
+			return rows.slice(start, end).map((row) => ({
+				...row,
+				_count: { guesses: row.guesses.length },
+			}))
+		},
 	),
 	create: createMock(
 		async (args: {
@@ -213,6 +263,8 @@ export const redis = {
 			redisTtls.set(key, args[1])
 		} else if (args[0] === "EX" && typeof args[1] === "string") {
 			redisTtls.set(key, Number(args[1]))
+		} else if (args[0] === "PX" && (typeof args[1] === "number" || typeof args[1] === "string")) {
+			redisTtls.set(key, Math.max(1, Math.ceil(Number(args[1]) / 1000)))
 		}
 		return "OK"
 	}),
@@ -227,14 +279,29 @@ export const redis = {
 		redisTtls.delete(key)
 		return value
 	}),
+	ttl: createMock(async (key: string) => redisTtls.get(key) ?? -1),
+	pttl: createMock(async (key: string) => {
+		if (!redisStore.has(key)) return -2
+		let ttl = redisTtls.get(key)
+		return ttl == null ? -1 : ttl * 1000
+	}),
+	quit: createMock(async () => "OK"),
 	eval: createMock(
 		async (
-			_script: string,
+			script: string,
 			_keyCount: number,
 			pointerKey: string,
 			tokenHash: string,
 			ttl: string | number,
 		) => {
+			if (script.includes('redis.call("del", KEYS[1])')) {
+				if (redisStore.get(pointerKey) === String(tokenHash)) {
+					redisStore.delete(pointerKey)
+					redisTtls.delete(pointerKey)
+					return 1
+				}
+				return 0
+			}
 			if (!redisStore.has(`password-reset:${tokenHash}`)) {
 				return redisStore.get(pointerKey) ?? null
 			}
@@ -273,7 +340,53 @@ export const db = {
 	guess: {
 		create: createMock(async () => ({})),
 	},
-	$queryRaw: createMock(async () => []),
+	$queryRaw: createMock(async (...args: Array<unknown>) => {
+		let strings = args[0]
+		let sql = Array.isArray(strings) ? strings.join(" ") : String(strings ?? "")
+		let values = args.slice(1)
+		if (sql.includes("lower(username)")) {
+			let folded = String(values[0] ?? "").toLowerCase()
+			let user = users.find((row) => row.username.trim().toLowerCase() === folded)
+			return user ? [user] : []
+		}
+		if (sql.includes("win_groups")) {
+			// handled below
+		} else if (sql.includes("SELECT 1")) {
+			return [{ "?column?": 1 }]
+		} else {
+			return []
+		}
+
+		let userId = String(values[0] ?? "")
+		let today = String(values[1] ?? "")
+		let finished = games
+			.filter(
+				(game) => game.userId === userId && (game.status === "WON" || game.status === "COMPLETE"),
+			)
+			.map((game) => ({
+				dayKey: game.day.toISOString().slice(0, 10),
+				won: game.status === "WON",
+				guessCount: game.guesses.length,
+			}))
+		let { computePlayerStats, latestWinningGuess } = await import("#app/models/stats.ts")
+		let stats = computePlayerStats(finished, today, latestWinningGuess(finished))
+		let wins = finished.filter((game) => game.won).length
+		return [
+			{
+				played: stats.played,
+				wins,
+				d1: stats.distribution[0] ?? 0,
+				d2: stats.distribution[1] ?? 0,
+				d3: stats.distribution[2] ?? 0,
+				d4: stats.distribution[3] ?? 0,
+				d5: stats.distribution[4] ?? 0,
+				d6: stats.distribution[5] ?? 0,
+				current_streak: stats.currentStreak,
+				max_streak: stats.maxStreak,
+				highlight_guess: stats.highlightGuess,
+			},
+		]
+	}),
 	$disconnect: async () => undefined,
 	$transaction: async <T>(fn: (tx: unknown) => Promise<T>) => {
 		let previous = transactionTail
@@ -309,9 +422,16 @@ const mocks = [
 	redis.set,
 	redis.del,
 	redis.getdel,
+	redis.ttl,
+	redis.quit,
 	redis.eval,
 	db.guess.create,
 ]
+
+export async function disconnectDatabase() {
+	await db.$disconnect()
+	redis.disconnect()
+}
 
 export function resetDbMocks() {
 	users = defaultUsers.map((user) => ({ ...user }))

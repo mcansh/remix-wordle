@@ -2,7 +2,7 @@ import { expect } from "remix/assert"
 import { afterEach, beforeEach, describe, it } from "remix/test"
 
 import { router } from "#app/router.ts"
-import { resetDbMocks, userDb } from "#test/mocks/db.ts"
+import { db, resetDbMocks } from "#test/mocks/db.ts"
 
 const originalFetch = globalThis.fetch
 const healthUrl = "http://wordle.test/health"
@@ -36,8 +36,8 @@ describe("health", () => {
 		globalThis.fetch = originalFetch
 	})
 
-	it("returns OK when the database count and HEAD request succeed", async () => {
-		userDb.count.mock.mockImplementation(async () => 1)
+	it("returns OK when the database ping and HEAD request succeed", async () => {
+		db.$queryRaw.mock.mockImplementation(async () => [{ "?column?": 1 }])
 		let calls = installFetch(200)
 
 		let response = await router.fetch(healthRequest())
@@ -47,9 +47,9 @@ describe("health", () => {
 		expect(calls).toEqual([{ href: new URL("/", healthUrl).href, method: "HEAD" }])
 	})
 
-	it("returns ERROR when the user count rejects", async (t) => {
+	it("returns ERROR when the database ping rejects", async (t) => {
 		t.mock.method(console, "log", () => undefined)
-		userDb.count.mock.mockImplementation(async () => {
+		db.$queryRaw.mock.mockImplementation(async () => {
 			throw new Error("database unavailable")
 		})
 		installFetch(200)
@@ -62,7 +62,7 @@ describe("health", () => {
 
 	it("returns ERROR when the HEAD request is not ok", async (t) => {
 		t.mock.method(console, "log", () => undefined)
-		userDb.count.mock.mockImplementation(async () => 1)
+		db.$queryRaw.mock.mockImplementation(async () => [{ "?column?": 1 }])
 		installFetch(503)
 
 		let response = await router.fetch(healthRequest())

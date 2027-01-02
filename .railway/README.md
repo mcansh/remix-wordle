@@ -18,7 +18,7 @@ The checked-in file is not applied by deployments. Do not merge assuming product
 | -------------- | ---------------------------------- |
 | Builder        | Railpack                           |
 | Build          | `pnpm build` (`vite build`)        |
-| Pre-deploy     | `npx prisma migrate deploy`        |
+| Pre-deploy     | `sh scripts/migrate-deploy.sh`     |
 | Start          | `pnpm start` (`node ./server.ts`)  |
 | Healthcheck    | `/health`                          |
 | Restart policy | On failure, 3 retries              |

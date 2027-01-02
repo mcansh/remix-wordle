@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto"
+
 import { expect } from "remix/assert"
 import { beforeEach, describe, it } from "remix/test"
 
@@ -37,6 +39,74 @@ describe("password reset tokens", () => {
 		expect(updated).toBe(true)
 		expect(getRedisKeys().filter((key) => key.startsWith("password-reset:")).length).toBe(0)
 		expect(await resetPassword(ticket!.token, "anotherpassword")).toBe(false)
+	})
+
+	it("lets only one overlapping reset use the same token", async () => {
+		let ticket = await createPasswordResetToken("testuser@example.com")
+		let results = await Promise.all([
+			resetPassword(ticket!.token, "brandnewpassword"),
+			resetPassword(ticket!.token, "anotherpassword"),
+		])
+		expect(results.filter(Boolean)).toHaveLength(1)
+		expect(getRedisKeys().filter((key) => key.startsWith("password-reset:")).length).toBe(0)
+	})
+
+	it("holds a reset claim for 30 seconds while the password update is pending", async () => {
+		let ticket = await createPasswordResetToken("testuser@example.com")
+		let { userDb } = await import("#test/mocks/db.ts")
+		let releaseUpdate = () => {}
+		let markUpdateStarted = () => {}
+		let updateStarted = new Promise<void>((resolve) => {
+			markUpdateStarted = resolve
+		})
+		userDb.update.mock.mockImplementation(async () => {
+			markUpdateStarted()
+			await new Promise<void>((resolve) => {
+				releaseUpdate = resolve
+			})
+			return {
+				id: "user-test",
+				email: "testuser@example.com",
+				username: "testuser",
+				password: "hashed",
+				createdAt: new Date("2026-01-01T00:00:00.000Z"),
+				updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+			}
+		})
+		let reset = resetPassword(ticket!.token, "brandnewpassword")
+		await updateStarted
+		let claimKeys = getRedisKeys().filter((key) => key.startsWith("password-reset-claim:"))
+		expect(claimKeys).toHaveLength(1)
+		expect(getRedisTtl(claimKeys[0]!)).toBe(30)
+		releaseUpdate()
+		expect(await reset).toBe(true)
+		userDb.update.mock.restore()
+	})
+
+	it("lets a later reset proceed after an abandoned claim expires", async () => {
+		let ticket = await createPasswordResetToken("testuser@example.com")
+		let tokenHash = createHash("sha256").update(ticket!.token).digest("hex")
+		let claimKey = `password-reset-claim:${tokenHash}`
+		await redis.set(claimKey, "abandoned", "PX", 30_000, "NX")
+		expect(await resetPassword(ticket!.token, "brandnewpassword")).toBe(false)
+		await redis.del(claimKey)
+		expect(await resetPassword(ticket!.token, "brandnewpassword")).toBe(true)
+	})
+
+	it("keeps the reset token when the password update fails", async () => {
+		let ticket = await createPasswordResetToken("testuser@example.com")
+		let { userDb } = await import("#test/mocks/db.ts")
+		userDb.update.mock.mockImplementation(async () => {
+			throw new Error("database unavailable")
+		})
+		await expect(resetPassword(ticket!.token, "brandnewpassword")).rejects.toThrow(
+			"database unavailable",
+		)
+		let tokenKeys = getRedisKeys().filter((key) => key.startsWith("password-reset:"))
+		expect(tokenKeys.length).toBe(1)
+		expect(getRedisTtl(tokenKeys[0]!)).toBe(3600)
+		userDb.update.mock.restore()
+		expect(await resetPassword(ticket!.token, "brandnewpassword")).toBe(true)
 	})
 
 	it("does not consume the token when the new password is too short", async () => {

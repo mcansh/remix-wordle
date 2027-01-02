@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto"
+import { createHash, randomBytes, randomUUID } from "node:crypto"
 
 import bcrypt from "bcryptjs"
 import * as s from "remix/data-schema"
@@ -6,15 +6,28 @@ import { email, minLength } from "remix/data-schema/checks"
 import * as f from "remix/data-schema/form-data"
 
 import type { User } from "#app/generated/prisma/client.ts"
+import { normalizeEmail } from "#app/utils/auth-session.ts"
 import { db, redis } from "#app/utils/db.ts"
 
 const PASSWORD_RESET_TTL_SECONDS = 3600
 const PASSWORD_RESET_COOLDOWN_SECONDS = 60
+const PASSWORD_RESET_CLAIM_TTL_MS = 30_000
 const PASSWORD_HASH_ROUNDS = 10
+const RELEASE_RESET_CLAIM = `
+if redis.call("get", KEYS[1]) == ARGV[1] then
+	return redis.call("del", KEYS[1])
+end
+return 0
+`
 
 export const joinSchema = f.object({
-	email: f.field(s.string().pipe(email())),
-	username: f.field(s.string().pipe(minLength(1))),
+	email: f.field(s.string().transform(normalizeEmail).pipe(email())),
+	username: f.field(
+		s
+			.string()
+			.transform((value) => value.trim())
+			.pipe(minLength(1)),
+	),
 	password: f.field(s.string().pipe(minLength(10))),
 })
 
@@ -23,8 +36,23 @@ export const resetPasswordSchema = f.object({
 	confirmPassword: f.field(s.string().pipe(minLength(10))),
 })
 
+export function normalizeUsername(username: string) {
+	return username.trim()
+}
+
 export async function getUserByEmail(email: User["email"]) {
-	return db.user.findUnique({ where: { email } })
+	return db.user.findUnique({ where: { email: normalizeEmail(email) } })
+}
+
+export async function getUserByUsername(username: User["username"]) {
+	let folded = normalizeUsername(username).toLowerCase()
+	let rows = await db.$queryRaw<Array<User>>`
+		SELECT id, username, email, password, "createdAt", "updatedAt"
+		FROM "User"
+		WHERE lower(username) = ${folded}
+		LIMIT 1
+	`
+	return rows[0] ?? null
 }
 
 export async function createUser(user: {
@@ -36,8 +64,8 @@ export async function createUser(user: {
 
 	return db.user.create({
 		data: {
-			username: user.username,
-			email: user.email,
+			username: normalizeUsername(user.username),
+			email: normalizeEmail(user.email),
 			password: hashedPassword,
 		},
 	})
@@ -56,14 +84,15 @@ function passwordResetCooldownKey(email: string) {
 }
 
 export async function createPasswordResetToken(email: string) {
-	let user = await getUserByEmail(email)
+	let normalizedEmail = normalizeEmail(email)
+	let user = await getUserByEmail(normalizedEmail)
 	if (user == null) {
 		return null
 	}
 
 	let cooldownOwner = randomBytes(16).toString("hex")
 	let cooldown = await redis.set(
-		passwordResetCooldownKey(email),
+		passwordResetCooldownKey(normalizedEmail),
 		cooldownOwner,
 		"EX",
 		PASSWORD_RESET_COOLDOWN_SECONDS,
@@ -127,23 +156,40 @@ export async function resetPassword(token: string, newPassword: string) {
 	}
 
 	let tokenHash = hashPasswordResetToken(token)
-	let userId = await redis.getdel(`password-reset:${tokenHash}`)
+	let tokenKey = `password-reset:${tokenHash}`
+	let claimKey = `password-reset-claim:${tokenHash}`
+	let userId = await redis.get(tokenKey)
 	if (userId == null) {
 		return false
 	}
 
-	let hashedPassword = await bcrypt.hash(newPassword, PASSWORD_HASH_ROUNDS)
-	let updated = await db.user.update({
-		where: { id: userId },
-		data: { password: hashedPassword },
-	})
-
-	if (updated != null) {
-		let currentHash = await redis.get(passwordResetUserKey(userId))
-		if (currentHash === tokenHash) {
-			await redis.del(passwordResetUserKey(userId))
-		}
+	let claimOwner = randomUUID()
+	let claimed = await redis.set(claimKey, claimOwner, "PX", PASSWORD_RESET_CLAIM_TTL_MS, "NX")
+	if (claimed == null) {
+		return false
 	}
 
-	return updated != null
+	try {
+		if ((await redis.get(tokenKey)) !== userId) {
+			return false
+		}
+
+		let hashedPassword = await bcrypt.hash(newPassword, PASSWORD_HASH_ROUNDS)
+		let updated = await db.user.update({
+			where: { id: userId },
+			data: { password: hashedPassword },
+		})
+
+		if (updated != null) {
+			await redis.del(tokenKey)
+			let currentHash = await redis.get(passwordResetUserKey(userId))
+			if (currentHash === tokenHash) {
+				await redis.del(passwordResetUserKey(userId))
+			}
+		}
+
+		return updated != null
+	} finally {
+		await redis.eval(RELEASE_RESET_CLAIM, 1, claimKey, claimOwner)
+	}
 }

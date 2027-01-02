@@ -48,4 +48,5 @@ model Guess {
   guess     String
 
   @@unique([guess, gameId], name: "UniqueGuessPerGame")
+  @@index([gameId])
 }

@@ -16,6 +16,17 @@ import {
 } from "./history-page.tsx"
 import { GameNotFound } from "./not-found-page.tsx"
 
+export const HISTORY_PAGE_SIZE = 50
+
+function historyPage(url: URL) {
+	let raw = url.searchParams.get("page")
+	let page = raw == null ? 1 : Number(raw)
+	if (!Number.isSafeInteger(page) || page < 1) return 1
+	let offset = (page - 1) * HISTORY_PAGE_SIZE
+	if (!Number.isSafeInteger(offset)) return 1
+	return page
+}
+
 export const history = {
 	middleware: [requireAuth],
 	actions: {
@@ -27,15 +38,20 @@ export const history = {
 				)
 			}
 
+			let page = historyPage(context.url)
 			let games = await db.game.findMany({
 				where: { userId: auth.identity.user.id },
-				orderBy: { createdAt: "desc" },
+				orderBy: [{ day: "desc" }, { id: "desc" }],
+				skip: (page - 1) * HISTORY_PAGE_SIZE,
+				take: HISTORY_PAGE_SIZE + 1,
 				select: HISTORICAL_GAME_SELECT,
 			})
+			let hasNext = games.length > HISTORY_PAGE_SIZE
+			let pageGames = hasNext ? games.slice(0, HISTORY_PAGE_SIZE) : games
 
 			let today = gameDay(new Date())
 
-			let formattedGames = games.map((game) => {
+			let formattedGames = pageGames.map((game) => {
 				let historicalGame = createHistoricalGameListItem(game)
 				let isTodaysGame = game.day.getTime() === today.getTime()
 				if (isTodaysGame && !isGameComplete(game.status)) {
@@ -45,7 +61,15 @@ export const history = {
 				return historicalGame
 			})
 
-			return context.render(<HistoricalGameList url={context.url} games={formattedGames} />)
+			return context.render(
+				<HistoricalGameList
+					url={context.url}
+					games={formattedGames}
+					page={page}
+					hasPrevious={page > 1}
+					hasNext={hasNext}
+				/>,
+			)
 		},
 
 		async game(context) {
@@ -65,7 +89,8 @@ export const history = {
 			let game = gameResult.value
 
 			let showModal = isGameComplete(game.status)
-			let highlightGuess = game.status === GameStatus.WON ? game.currentGuess : null
+			let highlightGuess =
+				game.status === GameStatus.WON && game.currentGuess > 0 ? game.currentGuess : null
 			let stats = showModal
 				? await loadPlayerStats(auth.identity.user.id, new Date(), highlightGuess)
 				: null

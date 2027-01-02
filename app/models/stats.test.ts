@@ -126,6 +126,16 @@ describe("computePlayerStats", () => {
 		expect(stats.distribution.reduce((sum, count) => sum + count, 0)).toBe(1)
 	})
 
+	it("counts a win with no recorded guesses without adding a distribution bucket", () => {
+		let stats = computePlayerStats([finished("2026-05-03", true, 0)], "2026-05-03", 0)
+
+		expect(stats.played).toBe(1)
+		expect(stats.winPercent).toBe(100)
+		expect(stats.currentStreak).toBe(1)
+		expect(stats.distribution).toEqual([0, 0, 0, 0, 0, 0])
+		expect(stats.highlightGuess).toBe(0)
+	})
+
 	it("returns zeros when the player has no finished games", () => {
 		let stats = computePlayerStats([], "2026-05-01", null)
 

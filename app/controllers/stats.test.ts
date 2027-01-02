@@ -100,6 +100,28 @@ describe("player stats", () => {
 		assertNotContains(html, "How to play")
 	})
 
+	it("shows stats for a win whose guesses were not recorded", async () => {
+		await gameDb.create({
+			data: {
+				userId: "user-test",
+				word: "apple",
+				status: "WON",
+				day: new Date("2026-05-01T00:00:00.000Z"),
+			},
+		})
+		let sessionCookie = await loginAsTestUser()
+		let response = await router.fetch(
+			requestWithSession("https://wordle.mcan.sh/stats", sessionCookie),
+		)
+		let html = await response.text()
+
+		expect(response.status).toBe(200)
+		assertContains(html, "You win")
+		assertContains(html, "100%")
+		assertNotContains(html, "most often")
+		assertNotContains(html, 'data-highlight="true"')
+	})
+
 	it("describes a new player and a player with no wins", async () => {
 		let sessionCookie = await loginAsTestUser()
 		let fresh = await router.fetch(

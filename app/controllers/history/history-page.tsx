@@ -40,10 +40,13 @@ export function HistoricalGameList(
 	handle: Handle<{
 		url: URL
 		games: Array<ReturnType<typeof createHistoricalGameListItem>>
+		page: number
+		hasPrevious: boolean
+		hasNext: boolean
 	}>,
 ) {
 	return () => {
-		let { games } = handle.props
+		let { games, page, hasPrevious, hasNext } = handle.props
 		return (
 			<Document url={handle.props.url} head={<title>Remix Wordle Game History</title>}>
 				<div class="px-4 pt-8 sm:px-6 lg:px-8">
@@ -121,7 +124,9 @@ export function HistoricalGameList(
 														"px-3 py-4 text-sm whitespace-nowrap text-gray-500",
 													)}
 												>
-													{game.guesses}
+													{game.status === "WON" && game.guesses === 0
+														? "none recorded"
+														: game.guesses}
 												</td>
 												<td
 													class={clsx(
@@ -151,6 +156,34 @@ export function HistoricalGameList(
 							</div>
 						</div>
 					</div>
+					{hasPrevious || hasNext ? (
+						<nav class="mt-6 flex items-center justify-between text-sm">
+							{hasPrevious ? (
+								<a
+									class="font-medium text-indigo-600"
+									href={routes.history.index.href(undefined, {
+										searchParams: { page: String(page - 1) },
+									})}
+								>
+									Previous
+								</a>
+							) : (
+								<span />
+							)}
+							{hasNext ? (
+								<a
+									class="font-medium text-indigo-600"
+									href={routes.history.index.href(undefined, {
+										searchParams: { page: String(page + 1) },
+									})}
+								>
+									Next
+								</a>
+							) : (
+								<span />
+							)}
+						</nav>
+					) : null}
 				</div>
 			</Document>
 		)
