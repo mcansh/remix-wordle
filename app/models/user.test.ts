@@ -39,6 +39,16 @@ describe("password reset tokens", () => {
 		expect(await resetPassword(ticket!.token, "anotherpassword")).toBe(false)
 	})
 
+	it("lets only one overlapping reset use the same token", async () => {
+		let ticket = await createPasswordResetToken("testuser@example.com")
+		let results = await Promise.all([
+			resetPassword(ticket!.token, "brandnewpassword"),
+			resetPassword(ticket!.token, "anotherpassword"),
+		])
+		expect(results.filter(Boolean)).toHaveLength(1)
+		expect(getRedisKeys().filter((key) => key.startsWith("password-reset:")).length).toBe(0)
+	})
+
 	it("keeps the reset token when the password update fails", async () => {
 		let ticket = await createPasswordResetToken("testuser@example.com")
 		let { userDb } = await import("#test/mocks/db.ts")

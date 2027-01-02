@@ -263,6 +263,8 @@ export const redis = {
 			redisTtls.set(key, args[1])
 		} else if (args[0] === "EX" && typeof args[1] === "string") {
 			redisTtls.set(key, Number(args[1]))
+		} else if (args[0] === "PX" && (typeof args[1] === "number" || typeof args[1] === "string")) {
+			redisTtls.set(key, Math.max(1, Math.ceil(Number(args[1]) / 1000)))
 		}
 		return "OK"
 	}),
@@ -278,6 +280,11 @@ export const redis = {
 		return value
 	}),
 	ttl: createMock(async (key: string) => redisTtls.get(key) ?? -1),
+	pttl: createMock(async (key: string) => {
+		if (!redisStore.has(key)) return -2
+		let ttl = redisTtls.get(key)
+		return ttl == null ? -1 : ttl * 1000
+	}),
 	quit: createMock(async () => "OK"),
 	eval: createMock(
 		async (

@@ -150,24 +150,43 @@ export async function resetPassword(token: string, newPassword: string) {
 
 	let tokenHash = hashPasswordResetToken(token)
 	let tokenKey = `password-reset:${tokenHash}`
+	let claimKey = `password-reset-claim:${tokenHash}`
 	let userId = await redis.get(tokenKey)
 	if (userId == null) {
 		return false
 	}
 
-	let hashedPassword = await bcrypt.hash(newPassword, PASSWORD_HASH_ROUNDS)
-	let updated = await db.user.update({
-		where: { id: userId },
-		data: { password: hashedPassword },
-	})
-
-	if (updated != null) {
-		await redis.del(tokenKey)
-		let currentHash = await redis.get(passwordResetUserKey(userId))
-		if (currentHash === tokenHash) {
-			await redis.del(passwordResetUserKey(userId))
-		}
+	let ttlMs = await redis.pttl(tokenKey)
+	if (ttlMs === -2) {
+		return false
+	}
+	let claimTtlMs = ttlMs > 0 ? ttlMs : PASSWORD_RESET_TTL_SECONDS * 1000
+	let claimed = await redis.set(claimKey, userId, "PX", claimTtlMs, "NX")
+	if (claimed == null) {
+		return false
 	}
 
-	return updated != null
+	try {
+		if ((await redis.get(tokenKey)) !== userId) {
+			return false
+		}
+
+		let hashedPassword = await bcrypt.hash(newPassword, PASSWORD_HASH_ROUNDS)
+		let updated = await db.user.update({
+			where: { id: userId },
+			data: { password: hashedPassword },
+		})
+
+		if (updated != null) {
+			await redis.del(tokenKey)
+			let currentHash = await redis.get(passwordResetUserKey(userId))
+			if (currentHash === tokenHash) {
+				await redis.del(passwordResetUserKey(userId))
+			}
+		}
+
+		return updated != null
+	} finally {
+		await redis.del(claimKey)
+	}
 }
