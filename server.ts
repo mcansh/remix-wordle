@@ -3,11 +3,10 @@ import * as http from "node:http"
 import { createRequestListener } from "remix/node-fetch-server"
 
 // @ts-ignore - no types for this
-import ssrModule from "./dist/ssr/index.js"
+import ssrModule, { closeDatabase } from "./dist/ssr/index.js"
 
 const ssr = ssrModule as {
 	fetch(request: Request): Promise<Response>
-	closeDatabase(): Promise<void>
 }
 
 const server = http.createServer(
@@ -36,7 +35,7 @@ function shutdown() {
 	if (shuttingDown) return
 	shuttingDown = true
 	server.close(() => {
-		void ssr.closeDatabase().finally(() => {
+		void closeDatabase().finally(() => {
 			process.exit(0)
 		})
 	})

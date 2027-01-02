@@ -145,29 +145,19 @@ export async function resetPassword(token: string, newPassword: string) {
 
 	let tokenHash = hashPasswordResetToken(token)
 	let tokenKey = `password-reset:${tokenHash}`
-	let ttl = await redis.ttl(tokenKey)
-	let userId = await redis.getdel(tokenKey)
+	let userId = await redis.get(tokenKey)
 	if (userId == null) {
 		return false
 	}
 
 	let hashedPassword = await bcrypt.hash(newPassword, PASSWORD_HASH_ROUNDS)
-	let updated
-	try {
-		updated = await db.user.update({
-			where: { id: userId },
-			data: { password: hashedPassword },
-		})
-	} catch (error) {
-		if (ttl > 0) {
-			await redis.set(tokenKey, userId, "EX", ttl)
-		} else {
-			await redis.set(tokenKey, userId)
-		}
-		throw error
-	}
+	let updated = await db.user.update({
+		where: { id: userId },
+		data: { password: hashedPassword },
+	})
 
 	if (updated != null) {
+		await redis.del(tokenKey)
 		let currentHash = await redis.get(passwordResetUserKey(userId))
 		if (currentHash === tokenHash) {
 			await redis.del(passwordResetUserKey(userId))

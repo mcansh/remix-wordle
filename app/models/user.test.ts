@@ -48,6 +48,9 @@ describe("password reset tokens", () => {
 		await expect(resetPassword(ticket!.token, "brandnewpassword")).rejects.toThrow(
 			"database unavailable",
 		)
+		let tokenKeys = getRedisKeys().filter((key) => key.startsWith("password-reset:"))
+		expect(tokenKeys.length).toBe(1)
+		expect(getRedisTtl(tokenKeys[0]!)).toBe(3600)
 		userDb.update.mock.restore()
 		expect(await resetPassword(ticket!.token, "brandnewpassword")).toBe(true)
 	})
